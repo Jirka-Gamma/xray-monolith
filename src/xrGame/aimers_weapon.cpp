@@ -17,6 +17,8 @@
 
 using aimers::weapon;
 
+extern int g_ps_aim_dbg;
+
 weapon::weapon(
 	CGameObject* object,
 	LPCSTR animation_id,
@@ -116,6 +118,14 @@ void weapon::compute_bone(u32 const bone_id)
 	VERIFY(_valid(m_bones[bone_id]));
 	VERIFY(_valid(position));
 	VERIFY(_valid(direction));
+	if (g_ps_aim_dbg && m_object.ID() == u16(g_ps_aim_dbg))
+	{
+		Fvector to = Fvector().sub(m_target, position);
+		float const err = rad2deg(acosf(clampr(to.normalize_safe().dotproduct(Fvector(direction).normalize_safe()), -1.f, 1.f)));
+		Fvector rh = Fvector().sub(mL.c, mR.c);
+		Msg("#psd %u aimer bone=%u start=%d barrelP=[%.2f %.2f %.2f] barrelD=[%.3f %.3f %.3f] target=[%.2f %.2f %.2f] err_before=%.1f handsLocal=[%.3f %.3f %.3f] xf=[%.2f %.2f %.2f] xfk=[%.2f %.2f %.2f]",
+			Device.dwTimeGlobal, bone_id, int(m_animation_start), VPUSH(position), VPUSH(direction), VPUSH(m_target), err, VPUSH(rh), VPUSH(m_start_transform.c), VPUSH(m_start_transform.k));
+	}
 	aim_at_position(m_bones[bone_id].c, position, direction, m_result[bone_id]);
 	VERIFY(_valid(m_result[bone_id]));
 	VERIFY(_valid(m_start_transform));

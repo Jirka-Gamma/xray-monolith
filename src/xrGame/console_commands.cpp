@@ -232,6 +232,7 @@ extern float g_ai_reload_threshold;
 extern float g_ai_aim_fire_angle;
 int g_ai_hold_position_inertia_base = 1000;
 int g_ps_aim_xform = 0;
+int g_ps_aim_dbg = 0; // PS: object id of the NPC whose sight/aim/fire chain is logged (0 = off)
 int g_ai_hold_position_inertia_random = 2000;
 int g_ai_grenade_throw_delay_base = 1000;
 int g_ai_grenade_throw_delay_step = 500;
@@ -2721,6 +2722,7 @@ void CCC_RegisterCommands()
 	CMD3(CCC_Mask, "hud_draw", &psHUD_Flags, HUD_DRAW);
 	CMD4(CCC_Integer, "hud_ik_compensation", &ps_hud_ik_compensation, 0, 1);
 	CMD4(CCC_Integer, "ps_aim_xform", &g_ps_aim_xform, 0, 1);
+	CMD4(CCC_Integer, "ps_aim_dbg", &g_ps_aim_dbg, 0, 65535);
 
 	// hud
 	psHUD_Flags.set(HUD_CROSSHAIR, true);

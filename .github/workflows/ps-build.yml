@@ -28,9 +28,14 @@ jobs:
         vs-version: '[18.0, 19.0)'
         msbuild-architecture: "x64"
     - name: Build DX11-AVX
+      env:
+        _LINK_: /MAP
       run: msbuild /p:Configuration=DX11-AVX src/engine-vs2026.sln
     - name: Upload Exe
       uses: actions/upload-artifact@v4.6.0
       with:
         name: DX11-AVX_exe
-        path: ./_build/_game/bin_dbg/*.exe
+        path: |
+          ./_build/_game/bin_dbg/*.exe
+          ./_build/_game/bin_dbg/*.map
+          ./**/*.map
