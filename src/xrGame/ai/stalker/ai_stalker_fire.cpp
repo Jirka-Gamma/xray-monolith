@@ -35,6 +35,8 @@
 #include "../../object_handler_space.h"
 #include "../../visual_memory_manager.h"
 #include "../../weapon.h"
+#include "../../sight_manager.h"
+#include "../../sight_action.h"
 #include "ai_stalker_space.h"
 #include "../../effectorshot.h"
 #include "../../BoneProtections.h"
