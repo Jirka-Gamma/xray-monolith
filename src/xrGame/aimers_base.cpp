@@ -14,6 +14,9 @@
 
 using aimers::base;
 
+// PS (Paxton Silver's Zone) test switch: 1 = aim from the current XFORM instead of the animation start transform
+extern int g_ps_aim_xform;
+
 base::base(
 	CGameObject* object,
 	LPCSTR animation_id,
@@ -28,7 +31,7 @@ base::base(
 	m_animation_start(animation_start)
 {
 	animation_movement_controller const* controller = m_object.animation_movement();
-	if (!controller)
+	if (!controller || g_ps_aim_xform)
 		m_start_transform = m_object.XFORM();
 	else
 		m_start_transform = controller->start_transform();
