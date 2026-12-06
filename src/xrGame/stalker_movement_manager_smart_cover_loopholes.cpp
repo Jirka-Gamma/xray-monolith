@@ -609,6 +609,8 @@ static IC bool exit_loophole(shared_str const& loophole_id)
 	);
 }
 
+extern int g_ps_aim_dbg;
+
 void stalker_movement_manager_smart_cover::non_animated_change_loophole()
 {
 	VERIFY(m_current.cover());
@@ -626,7 +628,11 @@ void stalker_movement_manager_smart_cover::non_animated_change_loophole()
 	if (!exit_loophole(loophole_id))
 	{
 		if (!target_approached(m_apply_loophole_direction_distance))
+		{
+			if (g_ps_aim_dbg && object().ID() == u16(g_ps_aim_dbg))
+				Msg("#psd %u nonanim_loophole_change -> path_dir next=%s", Device.dwTimeGlobal, loophole_id.c_str());
 			object().sight().setup(CSightAction(SightManager::eSightTypePathDirection));
+		}
 		else
 		{
 			loophole_type const& loophole = this->loophole(cover, loophole_id);

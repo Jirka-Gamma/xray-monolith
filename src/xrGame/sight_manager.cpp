@@ -15,6 +15,7 @@
 #include "aimers_bone.h"
 #include "stalker_animation_manager.h"
 #include "weapon.h"
+#include <intrin.h>
 
 using MonsterSpace::SBoneRotation;
 
@@ -230,8 +231,20 @@ void CSightManager::Exec_Look(float time_delta)
 	STOP_PROFILE
 }
 
+extern int g_ps_aim_dbg;
+
 void CSightManager::setup(const CSightAction& sight_action)
 {
+	if (g_ps_aim_dbg && object().ID() == u16(g_ps_aim_dbg))
+	{
+		bool const same = !m_actions.empty() && (m_actions.size() == 1) && (*(*m_actions.begin()).second == sight_action);
+		if (!same)
+		{
+			Fvector const& v = sight_action.vector3d();
+			Msg("#psd %u sight type=%d vec=[%.2f %.2f %.2f] ret=+%Ix", Device.dwTimeGlobal, int(sight_action.sight_type()), VPUSH(v), size_t((u8*)_ReturnAddress() - (u8*)GetModuleHandle(NULL)));
+		}
+	}
+
 	if (m_actions.size() > 1)
 		clear();
 
@@ -744,6 +757,13 @@ void CSightManager::compute_aiming(float const time_delta, float const angular_s
 			m_target.m_spine.m_rotation = aimer.get_bone(0);
 			m_target.m_shoulder.m_rotation = aimer.get_bone(1);
 			m_target.m_head.m_rotation = Fidentity;
+			if (g_ps_aim_dbg && object().ID() == u16(g_ps_aim_dbg))
+			{
+				Fvector a0, a1, ap = aiming_position();
+				aimer.get_bone(0).getXYZ(a0);
+				aimer.get_bone(1).getXYZ(a1);
+				Msg("#psd %u aimw anim=%s start=%d type=%d tgt=[%.2f %.2f %.2f] spine=[%.0f %.0f %.0f] shoulder=[%.0f %.0f %.0f] fwd=%d bwd=%d", Device.dwTimeGlobal, m_animation_id.c_str(), int(m_animation_frame == animation_frame_start), int(current_action().sight_type()), VPUSH(ap), rad2deg(a0.x), rad2deg(a0.y), rad2deg(a0.z), rad2deg(a1.x), rad2deg(a1.y), rad2deg(a1.z), int(forward_blend_callbacks), int(backward_blend_callbacks));
+			}
 
 			if (!forward_blend_callbacks && !backward_blend_callbacks)
 			{

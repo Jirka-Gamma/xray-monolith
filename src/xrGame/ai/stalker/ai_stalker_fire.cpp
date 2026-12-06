@@ -142,6 +142,8 @@ float CAI_Stalker::GetWeaponAccuracy() const
 	return base;
 }
 
+extern int g_ps_aim_dbg;
+
 void CAI_Stalker::g_fireParams(const CHudItem* pHudItem, Fvector& P, Fvector& D)
 {
 	//.	VERIFY				(inventory().ActiveItem());
@@ -195,6 +197,15 @@ void CAI_Stalker::g_fireParams(const CHudItem* pHudItem, Fvector& P, Fvector& D)
 		else
 			D = weapon->get_LastFD();
 		VERIFY(!fis_zero(D.square_magnitude()));
+		if (g_ps_aim_dbg && ID() == u16(g_ps_aim_dbg))
+		{
+			Fvector const ap = sight().aiming_position();
+			Fvector to = Fvector().sub(ap, P);
+			float const err = rad2deg(acosf(clampr(to.normalize_safe().dotproduct(Fvector(D).normalize_safe()), -1.f, 1.f)));
+			Msg("#psd %u fire P=[%.2f %.2f %.2f] D=[%.3f %.3f %.3f] aimpos=[%.2f %.2f %.2f] err=%.1f sniper=%d sight=%d head_tgt=[%.0f %.0f] head_cur=[%.0f %.0f] body_cur=%.0f",
+				Device.dwTimeGlobal, VPUSH(P), VPUSH(D), VPUSH(ap), err, int(sniper_fire_mode()), int(sight().current_action().sight_type()),
+				rad2deg(movement().m_head.target.yaw), rad2deg(movement().m_head.target.pitch), rad2deg(movement().m_head.current.yaw), rad2deg(movement().m_head.current.pitch), rad2deg(movement().m_body.current.yaw));
+		}
 
 		return;
 	}

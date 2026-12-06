@@ -1587,8 +1587,20 @@ DetailPathManager::EDetailPathType CScriptGameObject::detail_path_type() const
 	return (DetailPathManager::eDetailPathTypeSmooth);
 }
 
+
+extern int g_ps_aim_dbg;
+static void ps_dbg_lua_sight(CGameObject const& o)
+{
+	if (g_ps_aim_dbg && o.ID() == u16(g_ps_aim_dbg))
+	{
+		Msg("#psd %u lua set_sight from script:", Device.dwTimeGlobal);
+		ai().script_engine().print_stack();
+	}
+}
+
 void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector* vector3d, u32 dwLookOverDelay)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1607,6 +1619,7 @@ void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector* 
 
 void CScriptGameObject::set_sight(SightManager::ESightType sight_type, bool torso_look, bool path)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1617,6 +1630,7 @@ void CScriptGameObject::set_sight(SightManager::ESightType sight_type, bool tors
 
 void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector& vector3d, bool torso_look = false)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1635,6 +1649,7 @@ void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector& 
 
 void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector* vector3d)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1653,6 +1668,7 @@ void CScriptGameObject::set_sight(SightManager::ESightType sight_type, Fvector* 
 
 void CScriptGameObject::set_sight(CScriptGameObject* object_to_look)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1663,6 +1679,7 @@ void CScriptGameObject::set_sight(CScriptGameObject* object_to_look)
 
 void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_look)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1673,6 +1690,7 @@ void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_
 
 void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_look, bool fire_object)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1683,6 +1701,7 @@ void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_
 
 void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_look, bool fire_object, bool no_pitch)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
@@ -1693,6 +1712,7 @@ void CScriptGameObject::set_sight(CScriptGameObject* object_to_look, bool torso_
 
 void CScriptGameObject::set_sight(const CMemoryInfo* memory_object, bool torso_look)
 {
+	ps_dbg_lua_sight(object());
 	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(&object());
 	if (!stalker)
 		ai().script_engine().script_log(ScriptStorage::eLuaMessageTypeError,
