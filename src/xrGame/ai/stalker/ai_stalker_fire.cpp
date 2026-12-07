@@ -291,6 +291,9 @@ void CAI_Stalker::Hit(SHit* pHDS)
 	//-AVO
 
 	float hit_power = HDS.power * m_fRankImmunity;
+	if (g_ps_aim_dbg && ID() == u16(g_ps_aim_dbg))
+		Msg("#psh %u HIT power=%.3f type=%u who=%d bone=%d dir=[%.2f %.2f %.2f] hp_before=%.2f", Device.dwTimeGlobal, hit_power, u32(HDS.hit_type),
+			HDS.who ? int(HDS.who->ID()) : -1, int(HDS.boneID), VPUSH(HDS.dir), GetfHealth());
 
 	if (strstr(Core.Params, "-dbgbullet"))
 		Msg("CAI_Stalker::Hit hit_type=%d | hit_power(%f)*m_fRankImmunity(%f) = %f", (u32)HDS.hit_type, HDS.power,

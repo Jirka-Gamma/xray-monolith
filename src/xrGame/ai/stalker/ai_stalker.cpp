@@ -1113,12 +1113,49 @@ void CAI_Stalker::UpdateCL()
 					if (weapon_shot_effector().IsActive())
 						weapon_shot_effector().Update();
 				}
+				ps_dbg_frame();
 			}
 #ifdef DEBUG
 	debug_text	();
 #endif
 		}
 	}
+}
+
+extern int g_ps_aim_dbg;
+// PS 07.12: per-frame state of the watched NPC (console: ps_aim_dbg <id>): health, body/head yaw (current -> target), sight type,
+// selected enemy and whether it is visible now, brain action / sub-planner action, object-handler action, active item and its state.
+void CAI_Stalker::ps_dbg_frame()
+{
+	if (!g_ps_aim_dbg || ID() != u16(g_ps_aim_dbg))
+		return;
+	CEntityAlive const* enemy = memory().enemy().selected();
+	int vis = enemy ? int(memory().visual().visible_now(enemy)) : -1;
+	float eang = -1.f;
+	if (enemy)
+	{
+		Fvector to = Fvector().sub(enemy->Position(), Position());
+		float const ey = -to.getH();
+		eang = rad2deg(_abs(angle_difference(ey, movement().m_head.current.yaw)));
+	}
+	u32 ba = u32(-1), sa = u32(-1), oa = u32(-1);
+	if (brain().initialized())
+	{
+		ba = brain().current_action_id();
+		CScriptActionPlanner* sub = smart_cast<CScriptActionPlanner*>(&brain().current_action());
+		if (sub && sub->initialized())
+			sa = sub->current_action_id();
+	}
+	if (CObjectHandler::planner().initialized())
+		oa = CObjectHandler::planner().current_action_id();
+	PIItem item = inventory().ActiveItem();
+	CHudItem* hud = item ? smart_cast<CHudItem*>(item) : 0;
+	Msg("#psf %u f=%u hp=%.2f body=%.0f>%.0f head=%.0f>%.0f sight=%d enemy=%d vis=%d head_to_enemy=%.0f brain=%u sub=%u objh=%u item=%s st=%d",
+		Device.dwTimeGlobal, Device.dwFrame, GetfHealth(),
+		rad2deg(movement().m_body.current.yaw), rad2deg(movement().m_body.target.yaw),
+		rad2deg(movement().m_head.current.yaw), rad2deg(movement().m_head.target.yaw),
+		int(sight().current_action().sight_type()), enemy ? int(enemy->ID()) : -1, vis, eang, ba, sa, oa,
+		item ? item->object().cNameSect().c_str() : "-", hud ? int(hud->GetState()) : -1);
 }
 
 void CAI_Stalker::PHHit(SHit& H)

@@ -424,6 +424,8 @@ u32 CVisualMemoryManager::get_prev_time(const CGameObject* game_object) const
 	return (game_object->ps_Element(game_object->ps_Size() - 2).dwTime);
 }
 
+extern int g_ps_aim_dbg;
+
 bool CVisualMemoryManager::visible(const CGameObject* game_object, float time_delta)
 {
 	VERIFY(game_object);
@@ -444,6 +446,10 @@ bool CVisualMemoryManager::visible(const CGameObject* game_object, float time_de
 	float object_distance, distance = object_visible_distance(game_object, object_distance);
 
 	CNotYetVisibleObject* object = not_yet_visible_object(game_object);
+	if (g_ps_aim_dbg && m_object && m_object->ID() == u16(g_ps_aim_dbg) && smart_cast<CEntityAlive const*>(game_object))
+		Msg("#psv %u obs=%d tgt=%d view_dist=%.1f obj_dist=%.1f in_view=%d value=%.3f thr=%.3f lum=%.3f dt=%.3f", Device.dwTimeGlobal, int(m_object->ID()),
+			int(game_object->ID()), distance, object_distance, int(distance >= object_distance), object ? object->m_value : -1.f,
+			current_state().m_visibility_threshold, object_luminocity(game_object), time_delta);
 
 	if (distance < object_distance)
 	{
