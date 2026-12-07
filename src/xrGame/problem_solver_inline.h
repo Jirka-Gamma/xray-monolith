@@ -209,7 +209,23 @@ IC void CProblemSolverAbstract::evaluate_condition(typename xr_vector<COperatorC
                                                    const _condition_type& condition_id) const
 {
 	size_t index = I - m_current_state.conditions().begin();
-	m_current_state.add_condition(I, COperatorCondition(condition_id, evaluator(condition_id)->evaluate()));
+	// PS 07.12: release builds compile THROW out, so a condition without an evaluator dereferenced end() and crashed
+	// (smart cover animation planner, 0x...396F27, 5 times in our tests). Report it once per condition and treat it as false.
+	typename EVALUATORS::const_iterator J = evaluators().find(condition_id);
+	bool value = false;
+	if (J == evaluators().end())
+	{
+		static u32 reported[64] = {};
+		u32 const slot = u32(condition_id) & 2047;
+		if (!(reported[slot >> 5] & (1u << (slot & 31))))
+		{
+			reported[slot >> 5] |= 1u << (slot & 31);
+			Msg("! [PS] problem solver [%s]: no evaluator for condition %u (treated as false)", typeid(*this).name(), u32(condition_id));
+		}
+	}
+	else
+		value = (*J).second->evaluate();
+	m_current_state.add_condition(I, COperatorCondition(condition_id, value));
 	I = m_current_state.conditions().begin() + index;
 	E = m_current_state.conditions().end();
 }
