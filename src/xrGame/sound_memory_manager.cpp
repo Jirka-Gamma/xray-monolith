@@ -23,6 +23,7 @@
 #include "profiler.h"
 #include "client_spawn_manager.h"
 #include "../xrEngine/IGame_Persistent.h"
+#include "ps_recorder.h"
 
 #include "stalker_movement_manager_smart_cover.h"
 #include "movement_manager_space.h"
@@ -299,6 +300,11 @@ void CSoundMemoryManager::add(const CObject* object, int sound_type, const Fvect
 	}
 
 	const CGameObject* self = m_object;
+
+	if (PS_REC_ON(m_object)) // HEAR: a sound that passed all filters and is stored in the sound memory
+		ps_rec::write(m_object->ID(), "HEAR", "src=%d\ttype=%x\tpower=%.3f\tthr=%.3f\tpos=%.1f,%.1f,%.1f\tdist=%.1f",
+			object ? int(object->ID()) : -1, u32(sound_type), sound_power, m_sound_threshold, VPUSH(position),
+			m_object->Position().distance_to(position));
 
 	xr_vector<CSoundObject>::iterator J = std::find(m_sounds->begin(), m_sounds->end(), object_id(object));
 	if (m_sounds->end() == J)

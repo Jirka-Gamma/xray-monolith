@@ -20,6 +20,7 @@
 #include "profiler.h"
 #include "sound_collection_storage.h"
 #include "object_broker.h"
+#include "ps_recorder.h"
 
 
 CSoundPlayer::CSoundPlayer(CObject* object)
@@ -217,6 +218,8 @@ void CSoundPlayer::play(u32 internal_type, u32 max_start_time, u32 min_start_tim
 	);
 
 	sound_single.m_sound->_p->g_object = m_object;
+	if (PS_REC_ON(m_object)) // SAY: engine sound collections (combat phrases, reactions); Lua xr_sound is logged by the Lua side
+		ps_rec::write(m_object->ID(), "SAY", "src=engine\ttype=%u\tprefix=%s\tidx=%u", internal_type, *sound.m_sound_prefix, random_id);
 	sound_single.m_sound->_p->g_userdata = (*I).second.first.m_data;
 	VERIFY(sound_single.m_sound->_handle());
 

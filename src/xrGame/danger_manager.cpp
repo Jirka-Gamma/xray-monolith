@@ -15,6 +15,7 @@
 #include "enemy_manager.h"
 #include "actor.h"
 #include "object_broker.h"
+#include "ps_recorder.h"
 
 // Danger perception multipliers. 1.0 = original engine behaviour.
 // Applied as: base_score * multiplier. 0.0 disables that danger type entirely.
@@ -360,6 +361,10 @@ void CDangerManager::add(const CDangerObject& object)
 		return;
 	}
 
+	if (PS_REC_ON(m_object))
+		ps_rec::write(m_object->ID(), "DANGER", "type=%d\tperceive=%d\tsrc=%d\tdep=%d\tpos=%.1f,%.1f,%.1f",
+			int(object.type()), int(object.perceive_type()), object.object() ? int(object.object()->ID()) : -1,
+			object.dependent_object() ? int(object.dependent_object()->ID()) : -1, VPUSH(object.position()));
 	m_objects.push_back(object);
 }
 
