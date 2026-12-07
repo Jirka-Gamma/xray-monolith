@@ -187,6 +187,8 @@ void CAI_Stalker::reinit()
 
 	m_best_cover = 0;
 	m_best_cover_actual = false;
+	m_ps_cover_reason = "init";
+	m_ps_cover_dmin = m_ps_cover_dmax = 0.f;
 	m_best_cover_value = flt_max;
 
 	m_throw_actual = false;

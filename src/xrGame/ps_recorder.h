@@ -24,4 +24,49 @@ namespace ps_rec
 	void			stop		();
 }
 
+namespace ps_rec
+{
+	// cover search breakdown for one watched NPC (set only around its find_best_cover)
+	struct cover_candidate
+	{
+		Fvector	position;
+		float	value;		// final value (lower = better)
+		float	cover;		// min(high, low) cover byte in the enemy direction
+		float	neighbour;	// +10 when the node has a neighbour towards the enemy
+		float	ally;		// +1000 per teammate within 1.5 m
+		float	weight;		// restrictor weight (danger / reserved covers)
+	};
+
+	struct cover_collector
+	{
+		u32				seen;
+		u32				rejected_band;		// outside min/max enemy distance
+		u32				rejected_threat;	// threat on the way
+		u32				count;
+		cover_candidate	top[5];
+
+		void reset() { seen = rejected_band = rejected_threat = count = 0; }
+		void add(const Fvector& position, float value, float cover, float neighbour, float ally, float weight)
+		{
+			cover_candidate c;
+			c.position = position; c.value = value; c.cover = cover; c.neighbour = neighbour; c.ally = ally; c.weight = weight;
+			u32 i = count < 5 ? count++ : 5;
+			if (i == 5)
+			{
+				if (value >= top[4].value)
+					return;
+				i = 4;
+			}
+			while (i > 0 && top[i - 1].value > value)
+			{
+				top[i] = top[i - 1];
+				--i;
+			}
+			top[i] = c;
+		}
+	};
+
+	extern thread_local cover_collector* g_cover_collector;
+}
+
 #define PS_REC_ON(object) (ps_rec::g_on && ps_rec::watched(object))

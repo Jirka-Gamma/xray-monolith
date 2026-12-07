@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "ps_recorder.h"
 #include "cover_evaluators.h"
 #include "cover_point.h"
 #include "ai_space.h"
@@ -200,15 +201,30 @@ void CCoverEvaluatorBest::evaluate_cover(const CCoverPoint* cover_point, float w
 		return;
 
 	float enemy_distance = m_enemy_position.distance_to(cover_point->position());
+	ps_rec::cover_collector* ps_collector = ps_rec::g_cover_collector;
+	if (ps_collector)
+		++ps_collector->seen;
 
 	if ((enemy_distance <= m_min_distance) && (m_current_distance > enemy_distance))
+	{
+		if (ps_collector)
+			++ps_collector->rejected_band;
 		return;
+	}
 
 	if ((enemy_distance >= m_max_distance) && (m_current_distance < enemy_distance))
+	{
+		if (ps_collector)
+			++ps_collector->rejected_band;
 		return;
+	}
 
 	if (threat_on_the_way(cover_point->position()))
+	{
+		if (ps_collector)
+			++ps_collector->rejected_threat;
 		return;
+	}
 
 	Fvector direction;
 	float y, p;
@@ -220,8 +236,13 @@ void CCoverEvaluatorBest::evaluate_cover(const CCoverPoint* cover_point, float w
 	float low_cover_value = ai().level_graph().low_cover_in_direction(y, cover_point->level_vertex_id());
 	float cover_value = _min(high_cover_value, low_cover_value);
 	float value = cover_value;
+	float ps_neighbour = 0.f;
 	if (ai().level_graph().neighbour_in_direction(direction, cover_point->level_vertex_id()))
+	{
 		value += 10.f;
+		ps_neighbour = 10.f;
+	}
+	const float ps_value_before_ally = value;
 
 	if (m_stalker && m_stalker->agent_manager().member().members().size() > 1) {
 		for (auto& it : m_stalker->agent_manager().member().members()) {
@@ -234,6 +255,9 @@ void CCoverEvaluatorBest::evaluate_cover(const CCoverPoint* cover_point, float w
 			}
 		}
 	}
+
+	if (ps_collector)
+		ps_collector->add(cover_point->position(), value / weight, cover_value, ps_neighbour, value - ps_value_before_ally, weight);
 
 	value /= weight;
 
@@ -265,6 +289,8 @@ void CCoverEvaluatorBest::evaluate_smart_cover(smart_cover::cover const* smart_c
 		return;
 
 	value *= g_smart_cover_factor;
+	if (ps_rec::g_cover_collector) // smart cover: neighbour = -1 marks it, cover = loophole value
+		ps_rec::g_cover_collector->add(smart_cover->position(), value / weight, value, -1.f, 0.f, weight);
 	if (value >= m_best_value)
 		return;
 
