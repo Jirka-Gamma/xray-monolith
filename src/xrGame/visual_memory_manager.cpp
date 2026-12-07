@@ -537,6 +537,8 @@ void CVisualMemoryManager::add_visible_object(const CObject* object, float time_
 	game_object = smart_cast<const CGameObject*>(object);
 	if (!game_object || (!fictitious && !visible(game_object, time_delta)))
 		return;
+	if (m_ps_collect && !fictitious && smart_cast<const CEntityAlive*>(game_object))
+		m_ps_seen_now.push_back(game_object->ID()); // PS recorder: seen by own eyes in this update
 	//	STOP_PROFILE
 
 	//	START_PROFILE("Memory Manager/visuals/update/add_visibles/find_object_by_id")
@@ -764,9 +766,8 @@ void CVisualMemoryManager::update(float time_delta)
 		// PS recorder: VIS lines are the diff of the visible set across the whole update
 		// (the engine clears and re-adds visibility every update, so per-step logging flaps)
 		const bool ps_on = m_object && PS_REC_ON(m_object);
-		xr_vector<u16> ps_before;
-		if (ps_on)
-			ps_visible_ids(ps_before);
+		m_ps_collect = ps_on;
+		m_ps_seen_now.clear();
 
 		START_PROFILE("Memory Manager/visuals/update/make_invisible", PROF_CAT(AI))
 			{
@@ -788,7 +789,8 @@ void CVisualMemoryManager::update(float time_delta)
 		STOP_PROFILE
 
 		if (ps_on)
-			ps_record_visibility_diff(ps_before);
+			ps_record_visibility_diff();
+		m_ps_collect = false;
 
 		START_PROFILE("Memory Manager/visuals/update/make_not_yet_visible", PROF_CAT(AI))
 			{
@@ -1052,39 +1054,28 @@ void CVisualMemoryManager::on_requested_spawn(CObject* object)
 }
 
 // PS recorder helpers ------------------------------------------------------------------------------------------------
-void CVisualMemoryManager::ps_visible_ids(xr_vector<u16>& ids) const
+// VIS = own sight only (squad hand-overs also set the visible bit, so the memory's visible set is not usable here)
+void CVisualMemoryManager::ps_record_visibility_diff()
 {
-	ids.clear();
-	for (xr_vector<CVisibleObject>::const_iterator I = m_objects->begin(), E = m_objects->end(); I != E; ++I)
-		if ((*I).visible(mask()) && (*I).m_object && smart_cast<const CEntityAlive*>((*I).m_object))
-			ids.push_back((*I).m_object->ID());
-	std::sort(ids.begin(), ids.end());
-}
-
-void CVisualMemoryManager::ps_record_visibility_diff(const xr_vector<u16>& before) const
-{
-	xr_vector<u16> after;
-	ps_visible_ids(after);
+	std::sort(m_ps_seen_now.begin(), m_ps_seen_now.end());
+	m_ps_seen_now.erase(std::unique(m_ps_seen_now.begin(), m_ps_seen_now.end()), m_ps_seen_now.end());
 	CAI_Stalker const* st = smart_cast<CAI_Stalker const*>(m_object);
-	for (xr_vector<CVisibleObject>::const_iterator I = m_objects->begin(), E = m_objects->end(); I != E; ++I)
+	for (u16 id : m_ps_seen_now)
 	{
-		if (!(*I).m_object || !smart_cast<const CEntityAlive*>((*I).m_object))
+		if (std::binary_search(m_ps_seen_prev.begin(), m_ps_seen_prev.end(), id))
 			continue;
-		const u16 id = (*I).m_object->ID();
-		const bool was = std::binary_search(before.begin(), before.end(), id);
-		const bool now = std::binary_search(after.begin(), after.end(), id);
-		if (now && !was)
-		{
-			const CGameObject* game_object = (*I).m_object;
-			float object_distance, view_distance = object_visible_distance(game_object, object_distance);
-			Fvector to = Fvector().sub(game_object->Position(), m_object->Position());
-			float head_angle = st ? rad2deg(_abs(angle_difference(-to.getH(), st->movement().m_head.current.yaw))) : -1.f;
-			ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=1\tdist=%.1f\tview_dist=%.1f\thead_angle=%.0f\tlum=%.2f\tthr=%.2f",
-				(u32)id, object_distance, view_distance, head_angle, object_luminocity(game_object),
-				current_state().m_visibility_threshold);
-		}
-		else if (was && !now)
-			ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=0\tlast_seen_ago=%u", (u32)id,
-				Device.dwTimeGlobal - (*I).m_level_time);
+		const CGameObject* game_object = smart_cast<const CGameObject*>(Level().Objects.net_Find(id));
+		if (!game_object)
+			continue;
+		float object_distance, view_distance = object_visible_distance(game_object, object_distance);
+		Fvector to = Fvector().sub(game_object->Position(), m_object->Position());
+		float head_angle = st ? rad2deg(_abs(angle_difference(-to.getH(), st->movement().m_head.current.yaw))) : -1.f;
+		ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=1\tdist=%.1f\tview_dist=%.1f\thead_angle=%.0f\tlum=%.2f\tthr=%.2f",
+			(u32)id, object_distance, view_distance, head_angle, object_luminocity(game_object),
+			current_state().m_visibility_threshold);
 	}
+	for (u16 id : m_ps_seen_prev)
+		if (!std::binary_search(m_ps_seen_now.begin(), m_ps_seen_now.end(), id))
+			ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=0", (u32)id);
+	m_ps_seen_prev.swap(m_ps_seen_now);
 }
