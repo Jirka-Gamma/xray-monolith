@@ -23,6 +23,7 @@
 #include "detail_path_builder.h"
 #include "mt_config.h"
 #include "../../script_game_object.h"
+#include "ps_recorder.h"
 
 void CMovementManager::show_game_path_info()
 {
@@ -92,6 +93,9 @@ void CMovementManager::process_game_path()
 
 				if (game_path().failed())
 				{
+					if (PS_REC_ON(&object()))
+						ps_rec::write(object().ID(), "MOVE", "event=game_path_fail\tfrom_gv=%u\tto_gv=%u",
+							(u32)object().ai_location().game_vertex_id(), (u32)game_dest_vertex_id());
 					::luabind::functor<bool> funct;
 					if (ai().script_engine().functor("_G.CAI_Stalker__PathBuildFailCallback", funct))
 					{

@@ -36,6 +36,7 @@
 #include "level_graph.h"
 #include "stalker_animation_manager.h"
 #include "weapon.h"
+#include "ps_recorder.h"
 
 using namespace StalkerDecisionSpace;
 
@@ -520,11 +521,18 @@ _value_type CStalkerPropertyEvaluatorShouldThrowGrenade::evaluate()
 		if (ai().script_engine().functor("_G.CAI_Stalker__ShouldThrow", funct))
 		{
 			if (!funct(object().lua_game_object()))
+			{
+				if (PS_REC_ON(&object()))
+					ps_rec::write(object().ID(), "GRENADE", "decision=no\treason=lua_veto\ttarget=%.1f,%.1f,%.1f", VPUSH(position));
 				return (false);
+			}
 		}
 	}
 
 	// do throw grenade
+	if (PS_REC_ON(&object()))
+		ps_rec::write(object().ID(), "GRENADE", "decision=throw\ttarget=%.1f,%.1f,%.1f\tenemy=%d", VPUSH(position),
+			enemy ? int(enemy->ID()) : -1);
 	return (true);
 #endif // #if 1
 }
