@@ -300,7 +300,7 @@ void CCoverEvaluatorBest::evaluate_smart_cover(smart_cover::cover const* smart_c
 
 	value *= g_smart_cover_factor;
 	if (ps_rec::g_cover_collector) // smart cover: neighbour = -1 marks it, cover = loophole value
-		ps_rec::g_cover_collector->add(smart_cover->position(), value / weight, value, -1.f, 0.f, weight);
+		ps_rec::g_cover_collector->add(static_cast<CCoverPoint const*>(smart_cover)->position(), value / weight, value, -1.f, 0.f, weight);
 	if (value >= m_best_value)
 		return;
 

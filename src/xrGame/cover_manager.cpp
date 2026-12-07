@@ -328,3 +328,14 @@ void CCoverManager::ps_clear_covers() const
 	m_ps_created.clear();
 	m_ps_points.clear();
 }
+
+bool CCoverManager::ps_allowed(const CCoverPoint* point) const
+{
+	if (point->m_is_smart_cover || g_ps_cover_source == 2)
+		return (true);
+	if (m_ps_points.empty())
+		return (g_ps_cover_source != 1);
+	bool external = ps_is_external(point);
+	return (g_ps_cover_source == 1) ? external : !external;
+}
+
