@@ -547,10 +547,14 @@ void CVisualMemoryManager::add_visible_object(const CObject* object, float time_
 	// PS recorder: knowledge handed over by the squad (KNOW src=group). VIS lines are produced in update() as a diff.
 	if (fictitious && ps_rec::g_on && m_object && smart_cast<const CEntityAlive*>(game_object) && PS_REC_ON(m_object))
 	{
-		const bool was_visible = (m_objects->end() != J) && (*J).visible(mask());
-		if (!was_visible)
+		// squad hand-overs repeat every update: log a target at most once per 10 s
+		u32& last = m_ps_know_time[game_object->ID()];
+		if (!last || Device.dwTimeGlobal - last > 10000)
+		{
+			last = Device.dwTimeGlobal;
 			ps_rec::write(m_object->ID(), "KNOW", "tgt=%u\tsrc=group\tpos=%.1f,%.1f,%.1f", (u32)game_object->ID(),
 				VPUSH(game_object->Position()));
+		}
 	}
 
 	//	START_PROFILE("Memory Manager/visuals/update/add_visibles/fill")

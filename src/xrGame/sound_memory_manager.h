@@ -113,6 +113,8 @@ public:
 
 private:
 	void clear_delayed_objects();
+
+	xr_map<u64, u32> m_ps_hear_time; // PS recorder: HEAR rate limit
 };
 
 #include "sound_memory_manager_inline.h"
