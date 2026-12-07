@@ -687,6 +687,7 @@ private:
 
 public:
 	void best_cover_invalidate();
+	bool ps_cover_invalidate(LPCSTR reason);	// PS hook H3 (returns false when Lua keeps the cover)
 	void best_cover_can_try_advance();
 	const CCoverPoint* best_cover(const Fvector& position_to_cover_from);
 	IC CCoverPoint const* const& current_best_cover() const;

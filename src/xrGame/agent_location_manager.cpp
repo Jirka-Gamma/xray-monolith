@@ -14,6 +14,7 @@
 #include "ai/stalker/ai_stalker.h"
 #include "cover_point.h"
 #include "ps_recorder.h"
+#include "ps_hooks.h"
 
 const float MIN_SUITABLE_ENEMY_DISTANCE = 3.f; //10.f;
 
@@ -86,14 +87,14 @@ bool CAgentLocationManager::suitable(CAI_Stalker* object, const CCoverPoint* loc
 			if (this->object().member().registered_in_combat(&(*I)->object()))
 				continue;
 
-			if ((*I)->object().Position().distance_to_sqr(location->position()) <= _sqr(5.f))
+			if ((*I)->object().Position().distance_to_sqr(location->position()) <= _sqr(ps_hooks::g_block_radius))
 				return (false);
 
 			continue;
 		}
 
 		// check if member cover is too close
-		if ((*I)->cover()->m_position.distance_to_sqr(location->position()) <= _sqr(5.f))
+		if ((*I)->cover()->m_position.distance_to_sqr(location->position()) <= _sqr(ps_hooks::g_block_radius))
 			// so member cover is too close
 			//			if ((*I)->object().Position().distance_to_sqr(location->position()) <= object->Position().distance_to_sqr(location->position()))
 			// check if member to its cover is more close than we to our cover
@@ -133,12 +134,15 @@ void CAgentLocationManager::make_suitable(CAI_Stalker* object, const CCoverPoint
 			continue;
 
 		// check if member cover is too close
-		if ((*I)->cover()->m_position.distance_to_sqr(location->position()) <= _sqr(5.f))
+		if ((*I)->cover()->m_position.distance_to_sqr(location->position()) <= _sqr(ps_hooks::g_block_radius))
 		{
 			//			Msg						("%6d : object [%s] disabled cover for object [%s]",Device.dwFrame,*object->cName(),*(*I)->object().cName());
 			if (PS_REC_ON(&(*I)->object()) || PS_REC_ON(object))
 				ps_rec::write((*I)->object().ID(), "AGENT", "event=cover_blocked\tby=%u\tdist=%.1f\tcover=%.1f,%.1f,%.1f",
 					(u32)object->ID(), (*I)->cover()->m_position.distance_to(location->position()), VPUSH((*I)->cover()->m_position));
+			// PS hook H4: Lua may refuse to take the cover away from this member
+			if (ps_hooks::on(ps_hooks::eCoverBlockedByMember) && !ps_hooks::cover_blocked(&(*I)->object(), object))
+				continue;
 			(*I)->object().on_cover_blocked((*I)->cover());
 			(*I)->cover(0);
 		}

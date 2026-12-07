@@ -29,6 +29,12 @@
 #include "map_manager.h"
 #include "map_spot.h"
 #include "ps_recorder.h"
+#include "cover_manager.h"
+#include "cover_point.h"
+#include "agent_manager.h"
+#include "agent_member_manager.h"
+#include "member_order.h"
+#include "ai/stalker/ai_stalker.h"
 #include "map_location.h"
 #include "ui/xrUIXmlParser.h"
 #include "../Include/xrRender/UIRender.h"
@@ -317,6 +323,83 @@ static bool ps_rec_watched_lua(u16 id)
 static bool ps_rec_on_lua()
 {
 	return ps_rec::g_on != 0;
+}
+
+// PS hook H1: external cover points
+static bool ps_cover_add_lua(const Fvector& position, float max_snap)
+{
+	return ai().cover_manager().ps_add_cover(position, max_snap);
+}
+
+static void ps_cover_clear_lua()
+{
+	ai().cover_manager().ps_clear_covers();
+}
+
+static u32 ps_cover_count_lua()
+{
+	return ai().cover_manager().ps_cover_count();
+}
+
+static bool ps_cover_is_external_lua(const Fvector& position)
+{
+	xr_vector<CCoverPoint*> found;
+	ai().cover_manager().covers().nearest(position, 0.3f, found);
+	for (auto* point : found)
+		if (ai().cover_manager().ps_is_external(point))
+			return true;
+	return false;
+}
+
+// PS hook H7: agent (squad) manager access
+static CAI_Stalker* ps_agent_stalker(u16 id)
+{
+	if (!g_pGameLevel)
+		return nullptr;
+	CAI_Stalker* stalker = smart_cast<CAI_Stalker*>(Level().Objects.net_Find(id));
+	return (stalker && stalker->g_Alive()) ? stalker : nullptr;
+}
+
+// { members = {id,...}, combat = {id,...}, detour = {id,...}, covers = {[id] = vector}, in_detour = n, can_detour = bool }
+static ::luabind::object ps_agent_info_lua(u16 id)
+{
+	::luabind::object result = ::luabind::newtable(ai().script_engine().lua());
+	CAI_Stalker* stalker = ps_agent_stalker(id);
+	if (!stalker)
+		return result;
+	CAgentMemberManager& manager = stalker->agent_manager().member();
+	::luabind::object members = ::luabind::newtable(ai().script_engine().lua());
+	::luabind::object combat = ::luabind::newtable(ai().script_engine().lua());
+	::luabind::object detour = ::luabind::newtable(ai().script_engine().lua());
+	::luabind::object covers = ::luabind::newtable(ai().script_engine().lua());
+	int n = 0, c = 0, d = 0;
+	for (auto* member : manager.members())
+	{
+		const u16 member_id = member->object().ID();
+		members[++n] = member_id;
+		if (manager.registered_in_combat(&member->object()))
+			combat[++c] = member_id;
+		if (member->detour())
+			detour[++d] = member_id;
+		if (member->cover())
+			covers[member_id] = member->cover()->position();
+	}
+	result["members"] = members;
+	result["combat"] = combat;
+	result["detour"] = detour;
+	result["covers"] = covers;
+	result["in_detour"] = manager.in_detour();
+	result["can_detour"] = manager.can_detour();
+	return result;
+}
+
+static bool ps_agent_set_detour_lua(u16 id, bool value)
+{
+	CAI_Stalker* stalker = ps_agent_stalker(id);
+	if (!stalker)
+		return false;
+	stalker->agent_manager().member().member(stalker).detour(value);
+	return true;
 }
 
 u32 get_time_hours()
@@ -3085,6 +3168,12 @@ void CLevel::script_register(lua_State* L)
 			def("ps_rec", &ps_rec_lua),
 			def("ps_rec_watched", &ps_rec_watched_lua),
 			def("ps_rec_on", &ps_rec_on_lua),
+			def("ps_cover_add", &ps_cover_add_lua),
+			def("ps_cover_clear", &ps_cover_clear_lua),
+			def("ps_cover_count", &ps_cover_count_lua),
+			def("ps_cover_is_external", &ps_cover_is_external_lua),
+			def("ps_agent_info", &ps_agent_info_lua),
+			def("ps_agent_set_detour", &ps_agent_set_detour_lua),
 			def("get_time_minutes", get_time_minutes),
 			def("change_game_time", change_game_time),
 

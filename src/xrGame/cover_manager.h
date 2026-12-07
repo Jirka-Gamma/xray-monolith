@@ -84,6 +84,23 @@ public:
 	Cover const* add_smart_cover(LPCSTR table_name, smart_cover::object const& object, bool const& is_combat_cover,
 	                             bool const& can_fire, ::luabind::object const& loopholes) const;
 	Cover* smart_cover(shared_str const& cover_id) const;
+
+	// PS hook H1: external cover points (added from Lua) + runtime source switch g_ps_cover_source
+	// 0 = engine points only, 1 = external points only, 2 = both. Smart covers are always allowed.
+private:
+	mutable PointVector m_ps_points; // sorted by pointer: every point that counts as external
+	mutable PointVector m_ps_created; // points allocated by ps_add_cover (owned, deleted by ps_clear_covers)
+public:
+	bool ps_add_cover(Fvector const& position, float max_snap) const;
+	void ps_clear_covers() const;
+	IC u32 ps_cover_count() const { return u32(m_ps_points.size()); }
+	IC bool ps_is_external(const CCoverPoint* point) const
+	{
+		return std::binary_search(m_ps_points.begin(), m_ps_points.end(), const_cast<CCoverPoint*>(point));
+	}
+	IC bool ps_allowed(const CCoverPoint* point) const;
 };
+
+extern int g_ps_cover_source;
 
 #include "cover_manager_inline.h"

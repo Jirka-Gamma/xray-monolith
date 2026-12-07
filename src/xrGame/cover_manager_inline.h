@@ -8,6 +8,16 @@
 
 #pragma once
 
+IC bool CCoverManager::ps_allowed(const CCoverPoint* point) const
+{
+	if (point->m_is_smart_cover || g_ps_cover_source == 2)
+		return (true);
+	if (m_ps_points.empty())
+		return (g_ps_cover_source != 1);
+	bool external = ps_is_external(point);
+	return (g_ps_cover_source == 1) ? external : !external;
+}
+
 IC CCoverManager::CPointQuadTree& CCoverManager::covers() const
 {
 	VERIFY(m_covers);
@@ -40,7 +50,7 @@ IC bool CCoverManager::inertia(Fvector const& position, float radius, _evaluator
 	// so, evaluator has inertion and it's not time to search
 	// so, evaluator did select cover last time
 	// check if this cover is still accessible
-	if (!evaluator.accessible(evaluator.selected()->position()))
+	if (!ps_allowed(evaluator.selected()) || !evaluator.accessible(evaluator.selected()->position()))
 		return (false);
 
 	// so, evaluator has inertion and it's not time to search
@@ -74,7 +84,7 @@ IC const CCoverPoint* CCoverManager::best_cover(const Fvector& position, float r
 		{
 			if (position.distance_to_sqr(last->position()) < _sqr(3 * radius))
 			{
-				if (evaluator.accessible(last->position()))
+				if (ps_allowed(last) && evaluator.accessible(last->position()))
 					if (restrictor(last))
 						evaluator.evaluate(last, restrictor.weight(last));
 			}
@@ -92,6 +102,9 @@ IC const CCoverPoint* CCoverManager::best_cover(const Fvector& position, float r
 				continue;
 
 			if (_abs(position.y - (*I)->position().y) > 3.f)
+				continue;
+
+			if (!ps_allowed(*I))
 				continue;
 
 			if (!evaluator.accessible((*I)->position()))

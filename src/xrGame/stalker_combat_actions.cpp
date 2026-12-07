@@ -40,6 +40,7 @@ extern BOOL g_ai_move_to_cover_run;
 #include "stalker_animation_manager.h"
 #include "hit_memory_manager.h"
 #include "level_path_manager.h"
+#include "ps_hooks.h"
 
 #define DISABLE_COVER_BEFORE_DETOUR
 
@@ -790,6 +791,29 @@ void CStalkerActionLookOut::execute()
 		object().movement().set_nearest_accessible_position();
 		m_storage->set_property(eWorldPropertyLookedOut, true);
 		return;
+	}
+
+	// PS hook H5: Lua may replace the 10-30 m "look out" relocation with staying put or its own point
+	if (ps_hooks::on(ps_hooks::eLookOut))
+	{
+		Fvector ps_point;
+		const int ps_result = ps_hooks::look_out(m_object, ps_point);
+		if (ps_result == 1)
+		{
+			object().movement().set_nearest_accessible_position();
+			m_storage->set_property(eWorldPropertyLookedOut, true);
+			return;
+		}
+		if (ps_result == 2)
+		{
+			const u32 ps_vertex = ai().level_graph().vertex_id(ps_point);
+			if (ai().level_graph().valid_vertex_id(ps_vertex) && object().movement().accessible(ps_vertex))
+			{
+				object().movement().set_level_dest_vertex(ps_vertex);
+				object().movement().set_desired_position(&ps_point);
+				return;
+			}
+		}
 	}
 
 	Fvector position = mem_object.m_object_params.m_position;

@@ -17,6 +17,8 @@
 #include "smart_cover_storage.h"
 #include "smart_cover_object.h"
 
+int g_ps_cover_source = 2;
+
 #define MIN_COVER_VALUE 16
 
 CCoverManager::CCoverManager()
@@ -145,6 +147,8 @@ void CCoverManager::clear()
 	covers().all(m_nearest);
 	clear_covers(m_nearest);
 	m_covers->clear();
+	m_ps_points.clear(); // external points were deleted together with the quadtree contents above
+	m_ps_created.clear();
 	xr_delete(m_smart_covers_storage);
 	m_smart_covers.clear();
 }
@@ -194,7 +198,15 @@ void CCoverManager::remove_nearby_covers(smart_cover::cover const& cover, smart_
 		const_iterator i = m_nearest.begin();
 		const_iterator e = m_nearest.end();
 		for (; i != e; ++i)
+		{
 			m_covers->remove(*i);
+			PointVector::iterator ps = std::lower_bound(m_ps_points.begin(), m_ps_points.end(), *i);
+			if (ps != m_ps_points.end() && *ps == *i)
+				m_ps_points.erase(ps);
+			PointVector::iterator pc = std::find(m_ps_created.begin(), m_ps_created.end(), *i);
+			if (pc != m_ps_created.end())
+				m_ps_created.erase(pc);
+		}
 
 		clear_covers(m_nearest);
 	}
@@ -274,4 +286,45 @@ CCoverManager::Cover* CCoverManager::smart_cover(shared_str const& cover_id) con
 	);
 
 	return (*found);
+}
+
+// PS hook H1 ---------------------------------------------------------------------------------------------------------
+bool CCoverManager::ps_add_cover(Fvector const& position, float max_snap) const
+{
+	if (!m_covers)
+		return (false);
+	u32 vertex_id = ai().level_graph().vertex_id(position);
+	if (!ai().level_graph().valid_vertex_id(vertex_id))
+		return (false);
+	Fvector snapped = ai().level_graph().vertex_position(vertex_id);
+	if (snapped.distance_to(position) > max_snap)
+		return (false);
+	PointVector found;
+	m_covers->nearest(snapped, 0.3f, found);
+	for (PointVector::const_iterator I = found.begin(), E = found.end(); I != E; ++I)
+		if (!(*I)->m_is_smart_cover && (*I)->level_vertex_id() == vertex_id)
+		{
+			// an engine point is already on this vertex: just mark it external, so mode 1 can use it too
+			if (!ps_is_external(*I))
+				m_ps_points.insert(std::lower_bound(m_ps_points.begin(), m_ps_points.end(), *I), *I);
+			return (true);
+		}
+	CCoverPoint* point = xr_new<CCoverPoint>(snapped, vertex_id);
+	m_covers->insert(point);
+	m_ps_points.insert(std::lower_bound(m_ps_points.begin(), m_ps_points.end(), point), point);
+	m_ps_created.push_back(point);
+	return (true);
+}
+
+void CCoverManager::ps_clear_covers() const
+{
+	if (!m_covers)
+		return;
+	for (PointVector::iterator I = m_ps_created.begin(), E = m_ps_created.end(); I != E; ++I)
+	{
+		m_covers->remove(*I);
+		xr_delete(*I);
+	}
+	m_ps_created.clear();
+	m_ps_points.clear();
 }

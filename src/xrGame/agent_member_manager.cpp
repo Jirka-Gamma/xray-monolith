@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "ps_hooks.h"
 #include "agent_member_manager.h"
 #include "ai/stalker/ai_stalker.h"
 #include "object_broker.h"
@@ -215,7 +216,8 @@ u32 CAgentMemberManager::in_detour() const
 bool CAgentMemberManager::can_detour() const
 {
 	u32 in_detour_count = in_detour();
-	return (!in_detour_count || (in_detour_count < (members().size() / 2)));
+	// PS hook H7: share of the squad allowed to detour at once (engine: 1/2), console ps_detour_ratio
+	return (!in_detour_count || (in_detour_count < u32(float(members().size()) * ps_hooks::g_detour_ratio)));
 }
 
 bool CAgentMemberManager::cover_detouring() const
