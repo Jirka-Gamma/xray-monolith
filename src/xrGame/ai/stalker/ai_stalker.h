@@ -666,6 +666,9 @@ private:
 	float m_best_cover_value;
 	bool m_best_cover_actual;
 	LPCSTR m_ps_cover_reason;	// PS recorder: why the best cover was last invalidated
+public:
+	int m_ps_fire_state = -1;	// PS recorder: last logged trigger decision (0 = aim only, 1 = fire goal)
+private:
 	float m_ps_cover_dmin, m_ps_cover_dmax;
 	bool m_best_cover_can_try_advance;
 	const CCoverPoint* m_best_cover_advance_cover;

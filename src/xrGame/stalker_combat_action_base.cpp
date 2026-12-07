@@ -21,6 +21,7 @@
 #include "agent_enemy_manager.h"
 #include "inventory_item.h"
 #include "smart_cover.h"
+#include "ps_recorder.h"
 
 using namespace StalkerSpace;
 
@@ -60,8 +61,14 @@ void CStalkerActionCombatBase::fire()
 	float yaw, pitch;
 	direction.getHP(yaw, pitch);
 	const MonsterSpace::SBoneRotation& current_angles = object().movement().head_orientation();
-	if (angle_difference(-yaw, current_angles.current.yaw) > g_ai_aim_fire_angle)
+	const float ps_head_angle = angle_difference(-yaw, current_angles.current.yaw);
+	if (ps_head_angle > g_ai_aim_fire_angle)
 	{
+		if (object().m_ps_fire_state != 0 && PS_REC_ON(&object()))
+			ps_rec::write(object().ID(), "FIRE", "decision=aim_only\thead_angle=%.1f\tlimit=%.1f\tenemy=%d",
+				rad2deg(ps_head_angle), rad2deg(g_ai_aim_fire_angle),
+				object().memory().enemy().selected() ? int(object().memory().enemy().selected()->ID()) : -1);
+		object().m_ps_fire_state = 0;
 		aim_ready();
 		return;
 	}
@@ -69,6 +76,11 @@ void CStalkerActionCombatBase::fire()
 	u32 min_queue_size, max_queue_size, min_queue_interval, max_queue_interval;
 	float distance = enemy_position.distance_to(object_position);
 	select_queue_params(distance, min_queue_size, max_queue_size, min_queue_interval, max_queue_interval);
+	if (object().m_ps_fire_state != 1 && PS_REC_ON(&object()))
+		ps_rec::write(object().ID(), "FIRE", "decision=fire\thead_angle=%.1f\tdist=%.1f\tqueue=%u-%u\tinterval=%u-%u\tenemy=%d",
+			rad2deg(ps_head_angle), distance, min_queue_size, max_queue_size, min_queue_interval, max_queue_interval,
+			object().memory().enemy().selected() ? int(object().memory().enemy().selected()->ID()) : -1);
+	object().m_ps_fire_state = 1;
 	object().CObjectHandler::set_goal(eObjectActionFire1, object().best_weapon(), min_queue_size, max_queue_size,
 	                                  min_queue_interval, max_queue_interval);
 }

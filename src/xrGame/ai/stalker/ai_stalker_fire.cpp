@@ -56,6 +56,7 @@
 #include "../../trajectories.h"
 #include "script_hit.h"
 #include "../../xrServerEntities/script_engine.h"
+#include "../../ps_recorder.h"
 
 using namespace StalkerSpace;
 
@@ -291,6 +292,10 @@ void CAI_Stalker::Hit(SHit* pHDS)
 	//-AVO
 
 	float hit_power = HDS.power * m_fRankImmunity;
+	if (PS_REC_ON(this))
+		ps_rec::write(ID(), "HIT", "who=%d\tbone=%d\ttype=%u\tpower_in=%.3f\tpower=%.3f\thp_before=%.2f\tin_cover=%d\tsmart=%d\tdir=%.2f,%.2f,%.2f",
+			HDS.who ? int(HDS.who->ID()) : -1, int(HDS.boneID), u32(HDS.hit_type), HDS.power, hit_power, GetfHealth(),
+			m_best_cover && m_best_cover_actual ? 1 : 0, int(movement().in_smart_cover()), VPUSH(HDS.dir));
 	if (g_ps_aim_dbg && ID() == u16(g_ps_aim_dbg))
 		Msg("#psh %u HIT power=%.3f type=%u who=%d bone=%d dir=[%.2f %.2f %.2f] hp_before=%.2f", Device.dwTimeGlobal, hit_power, u32(HDS.hit_type),
 			HDS.who ? int(HDS.who->ID()) : -1, int(HDS.boneID), VPUSH(HDS.dir), GetfHealth());
@@ -975,6 +980,34 @@ void CAI_Stalker::on_weapon_shot_start(CWeapon* weapon)
 {
 	weapon_shot_effector().SetRndSeed(m_weapon_shot_random_seed);
 	weapon_shot_effector().Shot(weapon);
+
+	if (PS_REC_ON(this))
+	{
+		// one line per shot: barrel ray vs the selected enemy
+		Fvector P, D;
+		g_fireParams(0, P, D);
+		CEntityAlive const* enemy = memory().enemy().selected();
+		float err = -1.f, dist = -1.f;
+		if (enemy)
+		{
+			Fvector c;
+			enemy->Center(c);
+			Fvector to = Fvector().sub(c, P);
+			dist = to.magnitude();
+			err = rad2deg(acosf(clampr(to.normalize_safe().dotproduct(Fvector(D).normalize_safe()), -1.f, 1.f)));
+		}
+		u32 combat = u32(-1);
+		if (brain().initialized() && brain().current_action_id() == StalkerDecisionSpace::eWorldOperatorCombatPlanner)
+		{
+			CScriptActionPlanner* sub = smart_cast<CScriptActionPlanner*>(&brain().current_action());
+			if (sub && sub->initialized())
+				combat = sub->current_action_id();
+		}
+		ps_rec::write(ID(), "FIRE", "shot=1\tweapon=%s\tenemy=%d\tdist=%.1f\terr=%.1f\tP=%.2f,%.2f,%.2f\tD=%.3f,%.3f,%.3f\tbody=%d\tmove=%d\tcombat=%u\tsmart=%d\tmag=%d",
+			weapon ? weapon->cNameSect().c_str() : "-", enemy ? int(enemy->ID()) : -1, dist, err, VPUSH(P), VPUSH(D),
+			int(movement().body_state()), int(movement().movement_type()), combat, int(movement().in_smart_cover()),
+			weapon ? int(weapon->GetAmmoElapsed()) : -1);
+	}
 
 	{
 		::luabind::functor<void> funct;
