@@ -13,6 +13,7 @@
 #include "agent_enemy_manager.h"
 #include "ai/stalker/ai_stalker.h"
 #include "cover_point.h"
+#include "ps_recorder.h"
 
 const float MIN_SUITABLE_ENEMY_DISTANCE = 3.f; //10.f;
 
@@ -135,6 +136,9 @@ void CAgentLocationManager::make_suitable(CAI_Stalker* object, const CCoverPoint
 		if ((*I)->cover()->m_position.distance_to_sqr(location->position()) <= _sqr(5.f))
 		{
 			//			Msg						("%6d : object [%s] disabled cover for object [%s]",Device.dwFrame,*object->cName(),*(*I)->object().cName());
+			if (PS_REC_ON(&(*I)->object()) || PS_REC_ON(object))
+				ps_rec::write((*I)->object().ID(), "AGENT", "event=cover_blocked\tby=%u\tdist=%.1f\tcover=%.1f,%.1f,%.1f",
+					(u32)object->ID(), (*I)->cover()->m_position.distance_to(location->position()), VPUSH((*I)->cover()->m_position));
 			(*I)->object().on_cover_blocked((*I)->cover());
 			(*I)->cover(0);
 		}
