@@ -39,6 +39,7 @@
 #include "smart_cover_evaluators.h"
 #include "inventory.h"
 #include "weaponmagazined.h"
+#include "ps_recorder_planner.h"
 
 using namespace StalkerSpace;
 using namespace StalkerDecisionSpace;
@@ -104,6 +105,9 @@ void CStalkerCombatPlanner::update()
 
 	inherited::update();
 
+	if (ps_rec::g_on && initialized() && current_action_id() != previous_action_id)
+		ps_rec_planner_switch(&object(), "COMBAT", *this, previous_action_id, current_action_id(), 0);
+
 	if (was_initialized && initialized() && current_action_id() != previous_action_id)
 	{
 		::luabind::functor<void> funct;
@@ -129,7 +133,20 @@ bool CStalkerCombatPlanner::allow_action_switch(const _action_id_type& from_acti
 	// stays silent for it.
 	luabind::functor<bool> funct;
 	if (ai().script_engine().functor("_G.CAI_Stalker__AllowCombatActionSwitch", funct))
-		return (funct(object().lua_game_object(), (u32)from_action_id, (u32)to_action_id));
+	{
+		const bool allowed = funct(object().lua_game_object(), (u32)from_action_id, (u32)to_action_id);
+		if (!allowed && ps_rec::g_on)
+		{
+			// a denied swap is re-asked every brain update: log only when the proposal changes
+			if (m_ps_last_veto_to != (u32)to_action_id || m_ps_last_veto_from != (u32)from_action_id)
+				ps_rec_planner_switch(&object(), "COMBAT", *this, (u32)from_action_id, (u32)to_action_id, 1);
+			m_ps_last_veto_from = (u32)from_action_id;
+			m_ps_last_veto_to = (u32)to_action_id;
+		}
+		else if (allowed)
+			m_ps_last_veto_to = m_ps_last_veto_from = u32(-1);
+		return (allowed);
+	}
 
 	return (true);
 }

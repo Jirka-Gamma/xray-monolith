@@ -1,4 +1,5 @@
 #include "pch_script.h"
+#include "ps_recorder.h"
 #include "../xrEngine/xr_ioconsole.h"
 #include "../xrEngine/xr_ioc_cmd.h"
 #include "../xrEngine/customhud.h"
@@ -1364,6 +1365,37 @@ public:
 	}
 };
 
+// PS: combat flight recorder (ps_recorder.h)
+class CCC_PsRec : public CCC_Integer
+{
+public:
+	CCC_PsRec(LPCSTR N, int* V, int _min, int _max) : CCC_Integer(N, V, _min, _max) {}
+	virtual void Execute(LPCSTR args)
+	{
+		CCC_Integer::Execute(args);
+		if (!ps_rec::g_on)
+			ps_rec::stop();
+	}
+	virtual void Save(IWriter*) {} // never persist: recording is a per-session decision
+};
+
+class CCC_PsRecIds : public IConsole_Command
+{
+public:
+	CCC_PsRecIds(LPCSTR N) : IConsole_Command(N) { bEmptyArgsHandled = true; }
+	virtual void Execute(LPCSTR args) { ps_rec::set_ids(args); }
+	virtual void Status(TStatus& S) { xr_strcpy(S, ps_rec::ids_string()); }
+	virtual void Info(TInfo& I) { xr_strcpy(I, "comma separated object ids; empty = radius around the actor"); }
+	virtual void Save(IWriter*) {}
+};
+
+class CCC_PsRecFlush : public IConsole_Command
+{
+public:
+	CCC_PsRecFlush(LPCSTR N) : IConsole_Command(N) { bEmptyArgsHandled = true; }
+	virtual void Execute(LPCSTR) { ps_rec::flush(); }
+};
+
 class CCC_MusicNext : public IConsole_Command
 {
 public:
@@ -2723,6 +2755,12 @@ void CCC_RegisterCommands()
 	CMD4(CCC_Integer, "hud_ik_compensation", &ps_hud_ik_compensation, 0, 1);
 	CMD4(CCC_Integer, "ps_aim_xform", &g_ps_aim_xform, 0, 1);
 	CMD4(CCC_Integer, "ps_aim_dbg", &g_ps_aim_dbg, 0, 65535);
+	CMD4(CCC_PsRec, "ps_rec", &ps_rec::g_on, 0, 1);
+	CMD4(CCC_Integer, "ps_rec_frame", &ps_rec::g_frame, 0, 1);
+	CMD4(CCC_Integer, "ps_rec_ticks", &ps_rec::g_ticks, 0, 1);
+	CMD4(CCC_Float, "ps_rec_radius", &ps_rec::g_radius, 1.f, 2000.f);
+	CMD1(CCC_PsRecIds, "ps_rec_ids");
+	CMD1(CCC_PsRecFlush, "ps_rec_flush");
 
 	// hud
 	psHUD_Flags.set(HUD_CROSSHAIR, true);

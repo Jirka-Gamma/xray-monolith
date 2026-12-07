@@ -28,6 +28,7 @@
 #include "game_sv_single.h"
 #include "map_manager.h"
 #include "map_spot.h"
+#include "ps_recorder.h"
 #include "map_location.h"
 #include "ui/xrUIXmlParser.h"
 #include "../Include/xrRender/UIRender.h"
@@ -298,6 +299,24 @@ u32 get_time_days()
 	split_time((g_pGameLevel && Level().game) ? Level().GetGameTime() : ai().alife().time_manager().game_time(), year,
 	           month, day, hours, mins, secs, milisecs);
 	return day;
+}
+
+// PS: combat flight recorder access from Lua (ps_recorder.h)
+static void ps_rec_lua(u16 id, LPCSTR type, LPCSTR text)
+{
+	ps_rec::write(id, type ? type : "LUA", "%s", text ? text : "");
+}
+
+static bool ps_rec_watched_lua(u16 id)
+{
+	if (!ps_rec::g_on || !g_pGameLevel)
+		return false;
+	return ps_rec::watched(Level().Objects.net_Find(id));
+}
+
+static bool ps_rec_on_lua()
+{
+	return ps_rec::g_on != 0;
 }
 
 u32 get_time_hours()
@@ -3063,6 +3082,9 @@ void CLevel::script_register(lua_State* L)
 
 			def("get_time_days", get_time_days),
 			def("get_time_hours", get_time_hours),
+			def("ps_rec", &ps_rec_lua),
+			def("ps_rec_watched", &ps_rec_watched_lua),
+			def("ps_rec_on", &ps_rec_on_lua),
 			def("get_time_minutes", get_time_minutes),
 			def("change_game_time", change_game_time),
 
