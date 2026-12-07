@@ -13,6 +13,7 @@ namespace ps_rec
 	int		g_frame		= 0;
 	int		g_ticks		= 0;
 	float	g_radius	= 80.f;
+	thread_local cover_collector*	g_cover_collector = 0;
 
 	static xrCriticalSection	s_lock;
 	static xr_vector<u16>		s_ids;

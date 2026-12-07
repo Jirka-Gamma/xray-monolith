@@ -25,6 +25,7 @@
 #include "../../script_game_object.h"
 #include "../../stalker_decision_space.h"
 #include "../../weapon.h"
+#include "../../ps_recorder.h"
 
 extern const float MIN_SUITABLE_ENEMY_DISTANCE = 3.f;
 
@@ -159,6 +160,8 @@ const CCoverPoint* CAI_Stalker::find_best_cover(const Fvector& position_to_cover
 #endif
 	float minimum_enemy_distance, maximum_enemy_distance;
 	compute_enemy_distances(minimum_enemy_distance, maximum_enemy_distance);
+	m_ps_cover_dmin = minimum_enemy_distance;
+	m_ps_cover_dmax = maximum_enemy_distance;
 
 	if (!best_weapon())
 		m_ce_best->can_use_smart_covers(false);
@@ -217,6 +220,7 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 	if (!m_best_cover)
 	{
 		m_best_cover_actual = false;
+		m_ps_cover_reason = "none";
 		return;
 	}
 
@@ -230,6 +234,7 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 		{
 			m_ce_best->invalidate();
 			m_best_cover_actual = false;
+			m_ps_cover_reason = "smart_no_loophole";
 			return;
 		}
 	}
@@ -237,6 +242,7 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 	if (m_best_cover->position().distance_to_sqr(position_to_cover_from) < _sqr(MIN_SUITABLE_ENEMY_DISTANCE))
 	{
 		m_best_cover_actual = false;
+		m_ps_cover_reason = "enemy_close";
 #if 0//def _DEBUG
 		Msg								("* [%6d][%s] enemy too close",Device.dwTimeGlobal,*cName());
 #endif
@@ -247,6 +253,7 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 	if (cover_value >= m_best_cover_value + 1.f)
 	{
 		m_best_cover_actual = false;
+		m_ps_cover_reason = "worse";
 #if 0//def _DEBUG
 		Msg								("* [%6d][%s] cover became too bad",Device.dwTimeGlobal,*cName());
 #endif
@@ -275,8 +282,17 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 	++g_advance_search_count;
 #endif
 	m_ce_best->setup(position_to_cover_from, MIN_SUITABLE_ENEMY_DISTANCE, 170.f, MIN_SUITABLE_ENEMY_DISTANCE);
+	const CCoverPoint* ps_old_cover = m_best_cover;
 	m_best_cover = ai().cover_manager().
 	                    best_cover(Position(), 10.f, *m_ce_best, CStalkerMovementRestrictor(this, true));
+	if (PS_REC_ON(this) && m_best_cover != ps_old_cover)
+	{
+		// the "advance" step replaces the cover silently (no on_best_cover_changed, no Lua veto)
+		Fvector o = ps_old_cover ? ps_old_cover->position() : Fvector().set(0, 0, 0);
+		Fvector n = m_best_cover ? m_best_cover->position() : Fvector().set(0, 0, 0);
+		ps_rec::write(ID(), "COVER", "reason=advance\tchanged=1\tveto=0\told=%.1f,%.1f,%.1f\tnew=%.1f,%.1f,%.1f\tenemy=%.1f,%.1f,%.1f",
+			o.x, o.y, o.z, n.x, n.y, n.z, position_to_cover_from.x, position_to_cover_from.y, position_to_cover_from.z);
+	}
 }
 
 const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from)
@@ -295,7 +311,17 @@ const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from
 
 	m_best_cover_actual = true;
 
+	static thread_local ps_rec::cover_collector ps_collector;
+	const bool ps_on = PS_REC_ON(this);
+	if (ps_on)
+	{
+		ps_collector.reset();
+		ps_rec::g_cover_collector = &ps_collector;
+	}
 	const CCoverPoint* best_cover = find_best_cover(position_to_cover_from);
+	ps_rec::g_cover_collector = 0;
+	const CCoverPoint* ps_old_cover = m_best_cover;
+	bool ps_veto = false;
 	if (best_cover != m_best_cover)
 	{
 		// Let Lua veto replacing the held cover before on_best_cover_changed clears the cover props.
@@ -307,6 +333,7 @@ const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from
 			if (ai().script_engine().functor("_G.CAI_Stalker__AllowCoverRepick", repick_funct))
 				allow = repick_funct(lua_game_object());
 		}
+		ps_veto = !allow;
 		if (allow)
 		{
 			on_best_cover_changed(best_cover, m_best_cover);
@@ -318,6 +345,30 @@ const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from
 
 	m_best_cover_value = m_best_cover ? best_cover_value(position_to_cover_from) : flt_max;
 
+	if (ps_on)
+	{
+		Fvector o = ps_old_cover ? ps_old_cover->position() : Fvector().set(0, 0, 0);
+		Fvector n = best_cover ? best_cover->position() : Fvector().set(0, 0, 0);
+		string1024 top;
+		top[0] = 0;
+		for (u32 i = 0; i < ps_collector.count; ++i)
+		{
+			const ps_rec::cover_candidate& c = ps_collector.top[i];
+			string256 item;
+			xr_sprintf(item, "%s%.1f,%.1f,%.1f:%.2f(c%.0f+n%.0f+a%.0f)/w%.2f", i ? ";" : "", c.position.x, c.position.y,
+				c.position.z, c.value, c.cover, c.neighbour, c.ally, c.weight);
+			xr_strcat(top, item);
+		}
+		ps_rec::write(ID(), "COVER",
+			"reason=%s\tchanged=%d\tveto=%d\told=%.1f,%.1f,%.1f\tnew=%.1f,%.1f,%.1f\tvalue=%.2f\tdmin=%.1f\tdmax=%.1f\tenemy=%.1f,%.1f,%.1f\tsmart=%d\tseen=%u\trej_band=%u\trej_threat=%u\ttop=%s",
+			m_ps_cover_reason, best_cover != ps_old_cover ? 1 : 0, ps_veto ? 1 : 0, o.x, o.y, o.z, n.x, n.y, n.z,
+			m_best_cover_value == flt_max ? -1.f : m_best_cover_value, m_ps_cover_dmin, m_ps_cover_dmax,
+			position_to_cover_from.x, position_to_cover_from.y, position_to_cover_from.z,
+			best_cover && best_cover->m_is_smart_cover ? 1 : 0, ps_collector.seen, ps_collector.rejected_band,
+			ps_collector.rejected_threat, top);
+	}
+	m_ps_cover_reason = "-";
+
 	agent_manager().member().member(this).cover(m_best_cover);
 
 	return (m_best_cover);
@@ -327,6 +378,7 @@ void CAI_Stalker::on_restrictions_change()
 {
 	inherited::on_restrictions_change();
 	m_best_cover_actual = false;
+	m_ps_cover_reason = "restrictions";
 #ifdef _DEBUG
 	Msg									("* [%6d][%s] on_restrictions_change",Device.dwTimeGlobal,*cName());
 #endif
@@ -337,6 +389,7 @@ void CAI_Stalker::on_enemy_change(const CEntityAlive* enemy)
 	inherited::on_enemy_change(enemy);
 	m_item_actuality = false;
 	m_best_cover_actual = false;
+	m_ps_cover_reason = "enemy_change";
 #ifdef _DEBUG
 	//	Msg									("* [%6d][%s] on_enemy_change",Device.dwTimeGlobal,*cName());
 #endif
@@ -354,6 +407,7 @@ void CAI_Stalker::on_danger_location_add(const CDangerLocation& location)
 		//		Msg								("* [%6d][%s] on_danger_add",Device.dwTimeGlobal,*cName());
 #endif
 		m_best_cover_actual = false;
+		m_ps_cover_reason = "danger_add";
 	}
 
 	{
@@ -373,6 +427,7 @@ void CAI_Stalker::on_danger_location_remove(const CDangerLocation& location)
 			//			Msg							("* [%6d][%s] on_danger_remove",Device.dwTimeGlobal,*cName());
 #endif
 			m_best_cover_actual = false;
+			m_ps_cover_reason = "danger_remove";
 		}
 
 		return;
@@ -384,6 +439,7 @@ void CAI_Stalker::on_danger_location_remove(const CDangerLocation& location)
 		//		Msg								("* [%6d][%s] on_danger_remove",Device.dwTimeGlobal,*cName());
 #endif
 		m_best_cover_actual = false;
+		m_ps_cover_reason = "danger_remove";
 	}
 }
 
@@ -393,11 +449,13 @@ void CAI_Stalker::on_cover_blocked(const CCoverPoint* cover)
 	//	Msg									("* [%6d][%s] cover is blocked",Device.dwTimeGlobal,*cName());
 #endif
 	m_best_cover_actual = false;
+	m_ps_cover_reason = "blocked_by_member";
 }
 
 void CAI_Stalker::best_cover_invalidate()
 {
 	m_best_cover_actual = false;
+	m_ps_cover_reason = "invalidate_call";
 }
 
 bool CAI_Stalker::use_smart_covers_only() const
