@@ -469,7 +469,8 @@ void CEnemyManager::try_change_enemy()
 
 	const bool ps_dbg = g_ps_aim_dbg && m_object->ID() == u16(g_ps_aim_dbg);
 	const bool ps_on = PS_REC_ON(m_object) &&
-		(selected() != previous_selected || Device.dwTimeGlobal - m_ps_last_rec > 2000);
+		(selected() != previous_selected ||
+		 (Device.dwTimeGlobal - m_ps_last_rec > 2000 && (selected() || !objects().empty() || !m_ps_lua_rejected.empty())));
 	if (ps_dbg || ps_on)
 	{
 		// PS 07.12: every enemy candidate with its score (lower wins) + the last attacker and why it is (not) a candidate

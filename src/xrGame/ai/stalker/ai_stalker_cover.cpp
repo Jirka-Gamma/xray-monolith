@@ -353,7 +353,7 @@ const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from
 		{
 			const ps_rec::cover_candidate& c = ps_collector.top[i];
 			string256 item;
-			xr_sprintf(item, "%s%.1f,%.1f,%.1f:%.2f(c%.0f+n%.0f+a%.0f)/w%.2f", i ? ";" : "", c.position.x, c.position.y,
+			xr_sprintf(item, "%s%.1f,%.1f,%.1f:%.2f(c%.2f+n%.0f+a%.0f)/w%.2f", i ? ";" : "", c.position.x, c.position.y,
 				c.position.z, c.value, c.cover, c.neighbour, c.ally, c.weight);
 			xr_strcat(top, item);
 		}
