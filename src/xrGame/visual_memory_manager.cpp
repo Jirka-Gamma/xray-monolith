@@ -38,6 +38,7 @@ float g_ai_vision_speed_boost = 1.0f;
 //Alundaio
 #include "../../xrServerEntities/script_engine.h"
 #include "script_game_object.h"
+#include "ps_recorder.h"
  //Alundaio
 //-Alundaio
 
@@ -537,6 +538,28 @@ void CVisualMemoryManager::add_visible_object(const CObject* object, float time_
 	J = std::find(m_objects->begin(), m_objects->end(), object_id(game_object));
 	//	STOP_PROFILE
 
+	// PS recorder: first sight of a living object (VIS seen=1) or knowledge handed over by the squad (KNOW src=group)
+	if (ps_rec::g_on && m_object && smart_cast<const CEntityAlive*>(game_object) && PS_REC_ON(m_object))
+	{
+		const bool was_visible = (m_objects->end() != J) && (*J).visible(mask());
+		if (!was_visible)
+		{
+			if (fictitious)
+				ps_rec::write(m_object->ID(), "KNOW", "tgt=%u\tsrc=group\tpos=%.1f,%.1f,%.1f", (u32)game_object->ID(),
+					VPUSH(game_object->Position()));
+			else
+			{
+				float object_distance, view_distance = object_visible_distance(game_object, object_distance);
+				Fvector to = Fvector().sub(game_object->Position(), m_object->Position());
+				CAI_Stalker const* st = smart_cast<CAI_Stalker const*>(m_object);
+				float head_angle = st ? rad2deg(_abs(angle_difference(-to.getH(), st->movement().m_head.current.yaw))) : -1.f;
+				ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=1\tdist=%.1f\tview_dist=%.1f\thead_angle=%.0f\tlum=%.2f\tthr=%.2f",
+					(u32)game_object->ID(), object_distance, view_distance, head_angle, object_luminocity(game_object),
+					current_state().m_visibility_threshold);
+			}
+		}
+	}
+
 	//	START_PROFILE("Memory Manager/visuals/update/add_visibles/fill")
 	if (m_objects->end() == J)
 	{
@@ -740,9 +763,15 @@ void CVisualMemoryManager::update(float time_delta)
 			{
 				xr_vector<CVisibleObject>::iterator I = m_objects->begin();
 				xr_vector<CVisibleObject>::iterator E = m_objects->end();
+				const bool ps_on = PS_REC_ON(m_object);
 				for (; I != E; ++I)
 					if ((*I).m_level_time + current_state().m_still_visible_time < Device.dwTimeGlobal)
+					{
+						if (ps_on && (*I).visible(mask) && (*I).m_object && smart_cast<const CEntityAlive*>((*I).m_object))
+							ps_rec::write(m_object->ID(), "VIS", "tgt=%u\tseen=0\tlast_seen_ago=%u",
+								(u32)(*I).m_object->ID(), Device.dwTimeGlobal - (*I).m_level_time);
 						(*I).visible(mask, false);
+					}
 			}
 		STOP_PROFILE
 

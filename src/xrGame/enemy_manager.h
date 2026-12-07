@@ -47,6 +47,10 @@ private:
 
 private:
 	u32 m_last_enemy_change;
+	// PS recorder (ENEMY lines)
+	mutable xr_vector<u16> m_ps_lua_rejected;	// relation-enemies the Lua useful-callback (xr_combat_ignore.is_enemy) rejected this update
+	u32 m_ps_last_rec = 0;
+	u16 m_ps_last_selected = u16(-1);
 
 private:
 	IC bool enemy_inertia(const CEntityAlive* previous_enemy) const;

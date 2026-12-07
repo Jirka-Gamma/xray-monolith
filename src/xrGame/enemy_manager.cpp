@@ -18,6 +18,7 @@
 #include "level_graph.h"
 #include "level.h"
 #include "script_game_object.h"
+#include "ps_recorder.h"
 #include "ai_space.h"
 #include "profiler.h"
 #include "actor.h"
@@ -99,15 +100,26 @@ bool CEnemyManager::useful(const CEntityAlive* entity_alive) const
 
     // Disable caching if time is negative for testing
     if (enemy_manager_useful_cache_time < 0)
-        return (m_useful_callback ? m_useful_callback(m_object->lua_game_object(), entity_alive->lua_game_object()) : true);
+    {
+        bool r = (m_useful_callback ? m_useful_callback(m_object->lua_game_object(), entity_alive->lua_game_object()) : true);
+        if (!r && ps_rec::g_on)
+            m_ps_lua_rejected.push_back(entity_alive->ID());
+        return r;
+    }
 
     // demonized: Cache useful checks to avoid expensive Lua calls
     u32 current_time = Device.dwTimeGlobal;
     auto& cache = m_useful_cache[entity_alive->ID()]; // create if not exists
     if (current_time < cache.check_time)
+    {
+        if (!cache.result && ps_rec::g_on)
+            m_ps_lua_rejected.push_back(entity_alive->ID());
         return cache.result;
+    }
 
     bool result = (m_useful_callback ? m_useful_callback(m_object->lua_game_object(), entity_alive->lua_game_object()) : true);
+    if (!result && ps_rec::g_on)
+        m_ps_lua_rejected.push_back(entity_alive->ID());
 
     // Add id based jitter so that next updates will be spread between frames for different entities
     int jitter = (entity_alive->ID() % 97 + 1) * (entity_alive->ID() & 1 ? -1 : 1);
@@ -450,9 +462,15 @@ void CEnemyManager::try_change_enemy()
 	if (!need_update(only_wounded))
 		return;
 
+	if (ps_rec::g_on)
+		m_ps_lua_rejected.clear();
+
 	inherited::update();
 
-	if (g_ps_aim_dbg && m_object->ID() == u16(g_ps_aim_dbg))
+	const bool ps_dbg = g_ps_aim_dbg && m_object->ID() == u16(g_ps_aim_dbg);
+	const bool ps_on = PS_REC_ON(m_object) &&
+		(selected() != previous_selected || Device.dwTimeGlobal - m_ps_last_rec > 2000);
+	if (ps_dbg || ps_on)
 	{
 		// PS 07.12: every enemy candidate with its score (lower wins) + the last attacker and why it is (not) a candidate
 		string2048 buf; buf[0] = 0; int n = 0;
@@ -469,8 +487,25 @@ void CEnemyManager::try_change_enemy()
 		CEntityAlive const* ha = ho ? smart_cast<CEntityAlive const*>(ho) : 0;
 		bool in_list = false;
 		for (auto o : objects()) if (ha && o == ha) in_list = true;
-		Msg("#pse %u selected=%d n=%d [%s] last_hit=%d in_list=%d hit_useful=%d hit_enemy_rel=%d", Device.dwTimeGlobal, selected() ? int(selected()->ID()) : -1, n, buf,
-			int(hid == u16(-1) ? -1 : hid), int(in_list), ha ? int(useful(ha)) : -1, ha ? int(m_object->is_relation_enemy(ha)) : -1);
+		if (ps_dbg)
+			Msg("#pse %u selected=%d n=%d [%s] last_hit=%d in_list=%d hit_useful=%d hit_enemy_rel=%d", Device.dwTimeGlobal, selected() ? int(selected()->ID()) : -1, n, buf,
+				int(hid == u16(-1) ? -1 : hid), int(in_list), ha ? int(useful(ha)) : -1, ha ? int(m_object->is_relation_enemy(ha)) : -1);
+		if (ps_on)
+		{
+			string512 rej;
+			rej[0] = 0;
+			for (u32 i = 0; i < m_ps_lua_rejected.size() && i < 40; ++i)
+			{
+				string16 one;
+				xr_sprintf(one, i ? ",%u" : "%u", (u32)m_ps_lua_rejected[i]);
+				xr_strcat(rej, one);
+			}
+			// cand = id:score[V=visible now]; lua_rej = relation-enemies dropped by xr_combat_ignore.is_enemy (+ on_enemy_eval)
+			ps_rec::write(m_object->ID(), "ENEMY", "selected=%d\tprev=%d\tn=%d\tcand=%s\tlast_hit=%d\thit_in_list=%d\tlua_rej=%s",
+				selected() ? int(selected()->ID()) : -1, previous_selected ? int(previous_selected->ID()) : -1, n, buf,
+				int(hid == u16(-1) ? -1 : hid), int(in_list), rej);
+			m_ps_last_rec = Device.dwTimeGlobal;
+		}
 	}
 
 	if (selected() != previous_selected)
