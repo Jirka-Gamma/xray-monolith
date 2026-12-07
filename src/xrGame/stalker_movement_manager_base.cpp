@@ -302,6 +302,19 @@ void stalker_movement_manager_base::setup_movement_params(stalker_movement_param
 			(movement_params.m_path_type != MovementManager::ePathTypeNoPath)
 		)
 		{
+			// PS fix (07.12, dump 23:14): an invalid destination vertex (-1, "cannot build path ... invalid dest_level_vertex_id")
+			// crashed in vertex_position(-1) below; leave the destination untouched instead
+			if (!ai().level_graph().valid_vertex_id(level_path().dest_vertex_id()))
+			{
+				if (movement_params.desired_direction())
+				{
+					detail().set_dest_direction(*desired_direction());
+					detail().set_use_dest_orientation(true);
+				}
+				else
+					detail().set_use_dest_orientation(false);
+				return;
+			}
 			if (!restrictions().accessible(level_path().dest_vertex_id()))
 			{
 				Fvector temp;
