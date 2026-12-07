@@ -9,6 +9,7 @@
 #pragma once
 
 #include "associative_vector.h"
+#include <typeinfo>
 
 template <
 	typename _operator_condition,
