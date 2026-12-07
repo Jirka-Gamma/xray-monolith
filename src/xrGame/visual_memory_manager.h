@@ -155,6 +155,10 @@ public:
 
 private:
 	void clear_delayed_objects();
+
+	// PS recorder
+	void ps_visible_ids(xr_vector<u16>& ids) const;
+	void ps_record_visibility_diff(const xr_vector<u16>& before) const;
 };
 
 #include "visual_memory_manager_inline.h"
