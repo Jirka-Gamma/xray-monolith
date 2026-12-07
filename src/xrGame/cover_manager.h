@@ -98,7 +98,7 @@ public:
 	{
 		return std::binary_search(m_ps_points.begin(), m_ps_points.end(), const_cast<CCoverPoint*>(point));
 	}
-	IC bool ps_allowed(const CCoverPoint* point) const;
+	bool ps_allowed(const CCoverPoint* point) const;
 };
 
 extern int g_ps_cover_source;
