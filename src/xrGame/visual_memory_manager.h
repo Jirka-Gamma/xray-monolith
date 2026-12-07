@@ -157,6 +157,7 @@ private:
 	void clear_delayed_objects();
 
 	// PS recorder
+	xr_map<u16, u32> m_ps_know_time;
 	void ps_visible_ids(xr_vector<u16>& ids) const;
 	void ps_record_visibility_diff(const xr_vector<u16>& before) const;
 };

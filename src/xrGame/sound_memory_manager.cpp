@@ -282,10 +282,17 @@ void CSoundMemoryManager::add(const CObject* object, int sound_type, const Fvect
 
 	const CGameObject* self = m_object;
 
-	if (PS_REC_ON(m_object)) // HEAR: a sound that passed all filters and is stored in the sound memory
-		ps_rec::write(m_object->ID(), "HEAR", "src=%d\ttype=%x\tpower=%.3f\tthr=%.3f\tpos=%.1f,%.1f,%.1f\tdist=%.1f",
-			object ? int(object->ID()) : -1, u32(sound_type), sound_power, m_sound_threshold, VPUSH(position),
-			m_object->Position().distance_to(position));
+	if (PS_REC_ON(m_object)) // HEAR: passed all filters; same source+type at most every 2 s
+	{
+		u32& ps_last = m_ps_hear_time[(u64(object ? object->ID() : 0xffff) << 32) | u32(sound_type)];
+		if (!ps_last || Device.dwTimeGlobal - ps_last > 2000)
+		{
+			ps_last = Device.dwTimeGlobal;
+			ps_rec::write(m_object->ID(), "HEAR", "src=%d\ttype=%x\tpower=%.3f\tthr=%.3f\tpos=%.1f,%.1f,%.1f\tdist=%.1f",
+				object ? int(object->ID()) : -1, u32(sound_type), sound_power, m_sound_threshold, VPUSH(position),
+				m_object->Position().distance_to(position));
+		}
+	}
 
 	xr_vector<CSoundObject>::iterator J = std::find(m_sounds->begin(), m_sounds->end(), object_id(object));
 	if (m_sounds->end() == J)
