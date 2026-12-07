@@ -439,6 +439,8 @@ bool CEnemyManager::need_update(const bool& only_wounded) const
 	return (false);
 }
 
+extern int g_ps_aim_dbg;
+
 void CEnemyManager::try_change_enemy()
 {
 	const CEntityAlive* previous_selected = selected();
@@ -449,6 +451,27 @@ void CEnemyManager::try_change_enemy()
 		return;
 
 	inherited::update();
+
+	if (g_ps_aim_dbg && m_object->ID() == u16(g_ps_aim_dbg))
+	{
+		// PS 07.12: every enemy candidate with its score (lower wins) + the last attacker and why it is (not) a candidate
+		string2048 buf; buf[0] = 0; int n = 0;
+		for (auto o : objects())
+		{
+			string128 one;
+			xr_sprintf(one, "%d:%.0f%s%s ", int(o->ID()), evaluate(o), m_object->memory().visual().visible_now(o) ? "V" : "",
+				m_object->Position().distance_to(o->Position()) < 1000.f ? "" : "far");
+			if (xr_strlen(buf) + xr_strlen(one) < sizeof(buf) - 1) xr_strcat(buf, one);
+			++n;
+		}
+		u16 hid = m_object->memory().hit().last_hit_object_id();
+		CObject const* ho = (hid != u16(-1)) ? Level().Objects.net_Find(hid) : 0;
+		CEntityAlive const* ha = ho ? smart_cast<CEntityAlive const*>(ho) : 0;
+		bool in_list = false;
+		for (auto o : objects()) if (ha && o == ha) in_list = true;
+		Msg("#pse %u selected=%d n=%d [%s] last_hit=%d in_list=%d hit_useful=%d hit_enemy_rel=%d", Device.dwTimeGlobal, selected() ? int(selected()->ID()) : -1, n, buf,
+			int(hid == u16(-1) ? -1 : hid), int(in_list), ha ? int(useful(ha)) : -1, ha ? int(m_object->is_relation_enemy(ha)) : -1);
+	}
 
 	if (selected() != previous_selected)
 	{
