@@ -61,6 +61,7 @@
 #include "smart_cover_animation_planner.h"
 #include "smart_cover_planner_target_selector.h"
 #include "../../../xrEngine/CameraBase.h"
+#include "../../ps_recorder.h"
 
 #ifdef DEBUG
 #	include "../../alife_simulator.h"
@@ -1129,7 +1130,9 @@ extern int g_ps_aim_dbg;
 // selected enemy and whether it is visible now, brain action / sub-planner action, object-handler action, active item and its state.
 void CAI_Stalker::ps_dbg_frame()
 {
-	if (!g_ps_aim_dbg || ID() != u16(g_ps_aim_dbg))
+	const bool ps_dbg = g_ps_aim_dbg && ID() == u16(g_ps_aim_dbg);
+	const bool ps_frame = ps_rec::g_frame && PS_REC_ON(this);
+	if (!ps_dbg && !ps_frame)
 		return;
 	CEntityAlive const* enemy = memory().enemy().selected();
 	int vis = enemy ? int(memory().visual().visible_now(enemy)) : -1;
@@ -1152,12 +1155,23 @@ void CAI_Stalker::ps_dbg_frame()
 		oa = CObjectHandler::planner().current_action_id();
 	PIItem item = inventory().ActiveItem();
 	CHudItem* hud = item ? smart_cast<CHudItem*>(item) : 0;
-	Msg("#psf %u f=%u hp=%.2f body=%.0f>%.0f head=%.0f>%.0f sight=%d enemy=%d vis=%d head_to_enemy=%.0f brain=%u sub=%u objh=%u item=%s st=%d",
-		Device.dwTimeGlobal, Device.dwFrame, GetfHealth(),
-		rad2deg(movement().m_body.current.yaw), rad2deg(movement().m_body.target.yaw),
-		rad2deg(movement().m_head.current.yaw), rad2deg(movement().m_head.target.yaw),
-		int(sight().current_action().sight_type()), enemy ? int(enemy->ID()) : -1, vis, eang, ba, sa, oa,
-		item ? item->object().cNameSect().c_str() : "-", hud ? int(hud->GetState()) : -1);
+	if (ps_dbg)
+		Msg("#psf %u f=%u hp=%.2f body=%.0f>%.0f head=%.0f>%.0f sight=%d enemy=%d vis=%d head_to_enemy=%.0f brain=%u sub=%u objh=%u item=%s st=%d",
+			Device.dwTimeGlobal, Device.dwFrame, GetfHealth(),
+			rad2deg(movement().m_body.current.yaw), rad2deg(movement().m_body.target.yaw),
+			rad2deg(movement().m_head.current.yaw), rad2deg(movement().m_head.target.yaw),
+			int(sight().current_action().sight_type()), enemy ? int(enemy->ID()) : -1, vis, eang, ba, sa, oa,
+			item ? item->object().cNameSect().c_str() : "-", hud ? int(hud->GetState()) : -1);
+	if (ps_frame)
+	{
+		Fvector ap = sight().aiming_position();
+		ps_rec::write(ID(), "AIM", "f=%u\thp=%.2f\tbody=%.0f>%.0f\thead=%.0f>%.0f\tsight=%d\taim=%.1f,%.1f,%.1f\tenemy=%d\tvis=%d\thead_to_enemy=%.0f\tbrain=%u\tsub=%u\tobjh=%u\titem=%s\tst=%d\tpos=%.2f,%.2f,%.2f",
+			Device.dwFrame, GetfHealth(),
+			rad2deg(movement().m_body.current.yaw), rad2deg(movement().m_body.target.yaw),
+			rad2deg(movement().m_head.current.yaw), rad2deg(movement().m_head.target.yaw),
+			int(sight().current_action().sight_type()), VPUSH(ap), enemy ? int(enemy->ID()) : -1, vis, eang, ba, sa, oa,
+			item ? item->object().cNameSect().c_str() : "-", hud ? int(hud->GetState()) : -1, VPUSH(Position()));
+	}
 }
 
 void CAI_Stalker::PHHit(SHit& H)
@@ -1265,7 +1279,27 @@ void CAI_Stalker::shedule_Update(u32 DT)
 #ifdef DEBUG
 			if (Device.dwFrame > (spawn_time() + g_AI_inactive_time))
 #endif
+				{
+					const bool ps_on = PS_REC_ON(this);
+					CTimer ps_timer;
+					if (ps_on)
+						ps_timer.Start();
 					Think();
+					if (ps_on)
+					{
+						m_ps_think_us += u32(ps_timer.GetElapsed_sec() * 1000000.f);
+						++m_ps_think_count;
+						if (ps_rec::g_ticks)
+							ps_rec::write(ID(), "TICK", "dt=%u\tthink_us=%u", DT, u32(ps_timer.GetElapsed_sec() * 1000000.f));
+						if (Device.dwTimeGlobal - m_ps_perf_time > 10000)
+						{
+							ps_rec::write(ID(), "PERF", "think_avg_us=%u\tthinks=%u\tperiod_ms=%u", m_ps_think_count ? m_ps_think_us / m_ps_think_count : 0,
+								m_ps_think_count, Device.dwTimeGlobal - m_ps_perf_time);
+							m_ps_perf_time = Device.dwTimeGlobal;
+							m_ps_think_us = m_ps_think_count = 0;
+						}
+					}
+				}
 				m_dwLastUpdateTime = Device.dwTimeGlobal;
 				Device.Statistic->AI_Think.End();
 				VERIFY(_valid(Position()));

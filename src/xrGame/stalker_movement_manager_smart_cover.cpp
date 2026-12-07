@@ -25,6 +25,7 @@
 #include "CharacterPhysicsSupport.h"
 #include "inventory.h"
 #include "weapon.h"
+#include "ps_recorder.h"
 
 namespace smart_cover
 {
@@ -321,6 +322,9 @@ void stalker_movement_manager_smart_cover::enter_smart_cover(u32 const& time_del
 
 void stalker_movement_manager_smart_cover::on_smart_cover_enter()
 {
+	if (PS_REC_ON(&object()))
+		ps_rec::write(object().ID(), "SCOVER", "event=enter\tcover=%s\tloophole=%s", m_current.cover_id().c_str(),
+			m_current.cover_loophole_id() ? m_current.cover_loophole_id() : "-");
 	VERIFY(object().character_physics_support());
 	object().character_physics_support()->set_use_hit_anims(false);
 }
@@ -328,6 +332,8 @@ void stalker_movement_manager_smart_cover::on_smart_cover_enter()
 void stalker_movement_manager_smart_cover::on_smart_cover_exit()
 {
 	VERIFY(!m_current.cover());
+	if (PS_REC_ON(&object()))
+		ps_rec::write(object().ID(), "SCOVER", "event=exit\tcover=%s", m_current.cover_id().c_str());
 
 	VERIFY(object().character_physics_support());
 	object().character_physics_support()->set_use_hit_anims(true);
