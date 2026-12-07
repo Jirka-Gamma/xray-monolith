@@ -19,6 +19,7 @@
 #include "stalker_danger_planner.h"
 #include "stalker_alife_actions.h"
 #include "stalker_combat_planner.h"
+#include "ps_recorder_planner.h"
 //#include "stalker_combat_planner_new.h"
 
 //#define GOAP_DEBUG
@@ -78,7 +79,13 @@ void CStalkerPlanner::update(u32 time_delta)
 		set_use_log			(!!psAI_Flags.test(aiGOAP));
 #endif
 
+	const bool ps_was_initialized = initialized();
+	const u32 ps_previous_action = ps_was_initialized ? current_action_id() : u32(-1);
+
 	inherited::update();
+
+	if (ps_rec::g_on && initialized() && current_action_id() != ps_previous_action)
+		ps_rec_planner_switch(&object(), "BRAIN", *this, ps_previous_action, current_action_id(), 0);
 
 #ifdef GOAP_DEBUG
 	if (m_failed) {

@@ -27,6 +27,8 @@ private:
 	u32 m_last_level_time;
 	u16 m_last_enemy_id;
 	bool m_last_wounded;
+	u32 m_ps_last_veto_from = u32(-1);	// PS recorder: last logged vetoed switch (avoid a line per brain update)
+	u32 m_ps_last_veto_to = u32(-1);
 
 protected:
 	void add_evaluators();
