@@ -158,8 +158,9 @@ private:
 
 	// PS recorder
 	xr_map<u16, u32> m_ps_know_time;
-	void ps_visible_ids(xr_vector<u16>& ids) const;
-	void ps_record_visibility_diff(const xr_vector<u16>& before) const;
+	bool m_ps_collect = false;
+	xr_vector<u16> m_ps_seen_now, m_ps_seen_prev;
+	void ps_record_visibility_diff();
 };
 
 #include "visual_memory_manager_inline.h"
