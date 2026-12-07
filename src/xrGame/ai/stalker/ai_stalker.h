@@ -670,6 +670,7 @@ private:
 	LPCSTR m_ps_cover_reason;	// PS recorder: why the best cover was last invalidated
 public:
 	int m_ps_fire_state = -1;	// PS recorder: last logged trigger decision (0 = aim only, 1 = fire goal)
+	u32 m_ps_think_us = 0, m_ps_think_count = 0, m_ps_perf_time = 0;	// PS recorder: PERF accumulation
 private:
 	float m_ps_cover_dmin, m_ps_cover_dmax;
 	bool m_best_cover_can_try_advance;
