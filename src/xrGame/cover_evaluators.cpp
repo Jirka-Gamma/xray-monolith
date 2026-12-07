@@ -8,6 +8,8 @@
 
 #include "stdafx.h"
 #include "ps_recorder.h"
+#include "ps_hooks.h"
+#include "cover_manager.h"
 #include "cover_evaluators.h"
 #include "cover_point.h"
 #include "ai_space.h"
@@ -241,6 +243,14 @@ void CCoverEvaluatorBest::evaluate_cover(const CCoverPoint* cover_point, float w
 	{
 		value += 10.f;
 		ps_neighbour = 10.f;
+	}
+	// PS hook H2: Lua may replace the engine value of this point (lower = better)
+	if (m_stalker && ps_hooks::on(ps_hooks::eEvaluateCover))
+	{
+		float ps_value;
+		if (ps_hooks::evaluate_cover(m_stalker, cover_point->position(), m_enemy_position, value,
+		                             ai().cover_manager().ps_is_external(cover_point), ps_value))
+			value = ps_value;
 	}
 	const float ps_value_before_ally = value;
 

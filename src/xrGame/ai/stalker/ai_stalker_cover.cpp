@@ -8,6 +8,7 @@
 
 #include "pch_script.h"
 #include "ai_stalker.h"
+#include "../../ps_hooks.h"
 #include "../../cover_point.h"
 #include "../../cover_evaluators.h"
 #include "../../ai_space.h"
@@ -239,10 +240,9 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 		}
 	}
 
-	if (m_best_cover->position().distance_to_sqr(position_to_cover_from) < _sqr(MIN_SUITABLE_ENEMY_DISTANCE))
+	if (m_best_cover->position().distance_to_sqr(position_to_cover_from) < _sqr(MIN_SUITABLE_ENEMY_DISTANCE) &&
+		ps_cover_invalidate("enemy_close"))
 	{
-		m_best_cover_actual = false;
-		m_ps_cover_reason = "enemy_close";
 #if 0//def _DEBUG
 		Msg								("* [%6d][%s] enemy too close",Device.dwTimeGlobal,*cName());
 #endif
@@ -250,10 +250,8 @@ void CAI_Stalker::update_best_cover_actuality(const Fvector& position_to_cover_f
 	}
 
 	float cover_value = best_cover_value(position_to_cover_from);
-	if (cover_value >= m_best_cover_value + 1.f)
+	if (cover_value >= m_best_cover_value + 1.f && ps_cover_invalidate("worse"))
 	{
-		m_best_cover_actual = false;
-		m_ps_cover_reason = "worse";
 #if 0//def _DEBUG
 		Msg								("* [%6d][%s] cover became too bad",Device.dwTimeGlobal,*cName());
 #endif
@@ -377,8 +375,7 @@ const CCoverPoint* CAI_Stalker::best_cover(const Fvector& position_to_cover_from
 void CAI_Stalker::on_restrictions_change()
 {
 	inherited::on_restrictions_change();
-	m_best_cover_actual = false;
-	m_ps_cover_reason = "restrictions";
+	ps_cover_invalidate("restrictions");
 #ifdef _DEBUG
 	Msg									("* [%6d][%s] on_restrictions_change",Device.dwTimeGlobal,*cName());
 #endif
@@ -388,8 +385,7 @@ void CAI_Stalker::on_enemy_change(const CEntityAlive* enemy)
 {
 	inherited::on_enemy_change(enemy);
 	m_item_actuality = false;
-	m_best_cover_actual = false;
-	m_ps_cover_reason = "enemy_change";
+	ps_cover_invalidate("enemy_change");
 #ifdef _DEBUG
 	//	Msg									("* [%6d][%s] on_enemy_change",Device.dwTimeGlobal,*cName());
 #endif
@@ -406,8 +402,7 @@ void CAI_Stalker::on_danger_location_add(const CDangerLocation& location)
 #ifdef _DEBUG
 		//		Msg								("* [%6d][%s] on_danger_add",Device.dwTimeGlobal,*cName());
 #endif
-		m_best_cover_actual = false;
-		m_ps_cover_reason = "danger_add";
+		ps_cover_invalidate("danger_add");
 	}
 
 	{
@@ -426,8 +421,7 @@ void CAI_Stalker::on_danger_location_remove(const CDangerLocation& location)
 #ifdef _DEBUG
 			//			Msg							("* [%6d][%s] on_danger_remove",Device.dwTimeGlobal,*cName());
 #endif
-			m_best_cover_actual = false;
-			m_ps_cover_reason = "danger_remove";
+			ps_cover_invalidate("danger_remove");
 		}
 
 		return;
@@ -438,8 +432,7 @@ void CAI_Stalker::on_danger_location_remove(const CDangerLocation& location)
 #ifdef _DEBUG
 		//		Msg								("* [%6d][%s] on_danger_remove",Device.dwTimeGlobal,*cName());
 #endif
-		m_best_cover_actual = false;
-		m_ps_cover_reason = "danger_remove";
+		ps_cover_invalidate("danger_remove");
 	}
 }
 
@@ -448,8 +441,17 @@ void CAI_Stalker::on_cover_blocked(const CCoverPoint* cover)
 #ifdef _DEBUG
 	//	Msg									("* [%6d][%s] cover is blocked",Device.dwTimeGlobal,*cName());
 #endif
+	ps_cover_invalidate("blocked_by_member");
+}
+
+bool CAI_Stalker::ps_cover_invalidate(LPCSTR reason)
+{
+	// PS hook H3: let Lua keep the current cover instead of re-searching on every event
+	if (ps_hooks::on(ps_hooks::eCoverInvalidate) && m_best_cover && !ps_hooks::cover_invalidate(this, reason))
+		return (false);
 	m_best_cover_actual = false;
-	m_ps_cover_reason = "blocked_by_member";
+	m_ps_cover_reason = reason;
+	return (true);
 }
 
 void CAI_Stalker::best_cover_invalidate()
