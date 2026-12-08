@@ -23,6 +23,11 @@ namespace ps_hooks
 	};
 
 	extern int g_mask;
+	extern int g_sc_pistols; // ps_sc_pistols: 1 = smart covers also with slot-2 weapons (pistols); engine: slot 3 only
+	IC bool smart_cover_weapon_slot(u32 slot) { return slot == 3 || (g_sc_pistols && slot == 2); }
+	// last unsilenced shot time (Device.dwTimeGlobal) per shooter id; 0 = none. Read from Lua: level.ps_last_shot(id)
+	void note_shot(u16 id);
+	u32 last_shot(u16 id);
 	extern float g_block_radius; // ps_cover_block_radius: agent cover reservation radius (engine: 5 m)
 	extern float g_detour_ratio; // ps_detour_ratio: share of squad members that may detour at once (engine: 0.5)
 

@@ -2764,7 +2764,8 @@ void CCC_RegisterCommands()
 	CMD1(CCC_PsRecIds, "ps_rec_ids");
 	CMD1(CCC_PsRecFlush, "ps_rec_flush");
 	CMD4(CCC_Integer, "ps_cover_source", &g_ps_cover_source, 0, 2);	// H1: 0 engine, 1 external only, 2 both
-	CMD4(CCC_Integer, "ps_hooks", &ps_hooks::g_mask, 0, 255);	// H2-H5, H9 bit mask, 0 = upstream behaviour
+	CMD4(CCC_Integer, "ps_hooks", &ps_hooks::g_mask, 0, 255);
+	CMD4(CCC_Integer, "ps_sc_pistols", &ps_hooks::g_sc_pistols, 0, 1);	// smart covers with pistols too	// H2-H5, H9 bit mask, 0 = upstream behaviour
 	CMD4(CCC_Float, "ps_cover_block_radius", &ps_hooks::g_block_radius, 0.f, 30.f);	// H4 (engine 5)
 	CMD4(CCC_Float, "ps_detour_ratio", &ps_hooks::g_detour_ratio, 0.f, 1.f);	// H7 (engine 0.5)
 

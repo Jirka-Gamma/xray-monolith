@@ -165,7 +165,8 @@ const CCoverPoint* CAI_Stalker::find_best_cover(const Fvector& position_to_cover
 	m_ps_cover_dmax = maximum_enemy_distance;
 
 	CInventoryItem* best_wpn = best_weapon();
-	m_ce_best->can_use_smart_covers(best_wpn && best_wpn->cast_weapon() && best_wpn->BaseSlot() == INV_SLOT_3);
+	CWeapon* best_w = best_wpn ? best_wpn->cast_weapon() : nullptr;
+	m_ce_best->can_use_smart_covers(best_w && ps_hooks::smart_cover_weapon_slot(best_wpn->BaseSlot())); // PS: was == INV_SLOT_3
 
 	m_ce_best->setup(position_to_cover_from, minimum_enemy_distance, maximum_enemy_distance, minimum_enemy_distance);
 	const CCoverPoint* point = ai().cover_manager().best_cover(Position(), g_ai_cover_search_near_radius, *m_ce_best,

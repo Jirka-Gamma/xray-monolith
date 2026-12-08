@@ -139,8 +139,21 @@ void CCoverManager::clear_covers(PointVector& covers)
 	covers.clear();
 }
 
+void CCoverManager::ps_clear_private()
+{
+	for (Cover* cover : m_ps_private)
+	{
+		SmartCovers::iterator found = std::find(m_smart_covers.begin(), m_smart_covers.end(), cover);
+		if (found != m_smart_covers.end())
+			m_smart_covers.erase(found);
+		xr_delete(cover);
+	}
+	m_ps_private.clear();
+}
+
 void CCoverManager::clear()
 {
+	ps_clear_private();
 	if (!get_covers())
 		return;
 
@@ -387,5 +400,41 @@ int CCoverManager::ps_add_virtual_cover(LPCSTR id, Fvector const& position, floa
 	m_smart_covers.push_back(cover);
 	m_smart_covers_actual = false;
 	++m_ps_virtual;
+	return (0);
+}
+
+int CCoverManager::ps_private_cover(LPCSTR id, Fvector const& position, float yaw, LPCSTR description) const
+{
+	if (!m_covers || !m_smart_covers_storage)
+		return (3);
+
+	u32 const vertex_id = ai().level_graph().vertex_id(position);
+	if (!ai().level_graph().valid_vertex_id(vertex_id))
+		return (3);
+
+	Fmatrix xform;
+	xform.setXYZ(0.f, yaw, 0.f);
+	xform.c = ai().level_graph().vertex_position(vertex_id);
+
+	shared_str const cover_id = id;
+	if (Cover* existing = ps_find_smart_cover(cover_id))
+	{
+		if (std::find(m_ps_private.begin(), m_ps_private.end(), existing) == m_ps_private.end())
+			return (5);
+		return (existing->ps_relocate(xform, vertex_id) ? 1 : 4);
+	}
+
+	if (!m_smart_covers_storage->ps_has_description(description))
+		return (2);
+
+	Cover* cover = xr_new<Cover>(cover_id, xform, vertex_id, m_smart_covers_storage->description(description), 5.f, 3.f);
+	if (!cover->ps_vertices_valid())
+	{
+		xr_delete(cover);
+		return (4);
+	}
+	m_ps_private.push_back(cover);   // NOT inserted into m_covers: invisible to the cover search
+	m_smart_covers.push_back(cover);
+	m_smart_covers_actual = false;
 	return (0);
 }

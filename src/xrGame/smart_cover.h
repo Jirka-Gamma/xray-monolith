@@ -68,6 +68,10 @@ class cover :
 		cover(shared_str const& id, Fmatrix const& xform, u32 level_vertex_id, DescriptionPtr description,
 		      float enter_min_enemy_distance, float exit_min_enemy_distance);
 		bool ps_vertices_valid() const;
+		// PS: move a PRIVATE virtual cover (not in the cover search tree, used by one NPC only, by name) to a new place.
+		// The caller guarantees the owner is not inside or heading to it. Returns false (and keeps the old place) if a
+		// loophole of the new place is off the level graph.
+		bool ps_relocate(Fmatrix const& xform, u32 level_vertex_id);
 		IC Fmatrix const& xform() const { return (m_xform); }
 		IC float const& enter_min_enemy_distance() const { return (m_enter_min_enemy_distance); }
 		IC float const& exit_min_enemy_distance() const { return (m_exit_min_enemy_distance); }

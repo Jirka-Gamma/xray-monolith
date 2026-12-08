@@ -1,6 +1,7 @@
 #include "pch_script.h"
 
 #include "WeaponMagazined.h"
+#include "ps_hooks.h"
 #include "actor.h"
 #include "Scope.h"
 #include "Silencer.h"
@@ -926,6 +927,9 @@ void CWeaponMagazined::OnShot()
 	if (object)
 		object->callback(GameObject::eOnWeaponFired)(object->lua_game_object(), this->lua_game_object(), iAmmoElapsed, 0, *m_ammoTypes[m_ammoType], 0);
 #endif
+	// PS: shot time per shooter for the detection model (a shot reveals the shooter; a suppressor does not)
+	if (H_Parent() && !IsSilencerAttached())
+		ps_hooks::note_shot(H_Parent()->ID());
 
 	// Эффект сдвига (отдача)
 	AddHUDShootingEffect();

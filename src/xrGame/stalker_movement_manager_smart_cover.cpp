@@ -8,6 +8,7 @@
 
 #include "pch_script.h"
 #include "stalker_movement_manager_smart_cover.h"
+#include "ps_hooks.h"
 #include "movement_manager_space.h"
 #include "smart_cover_animation_selector.h"
 #include "smart_cover_planner_target_selector.h"
@@ -267,7 +268,7 @@ void stalker_movement_manager_smart_cover::reach_enter_location(u32 const& time_
 			return;
 		}
 
-		if (inventory_item->BaseSlot() != INV_SLOT_3)
+		if (!ps_hooks::smart_cover_weapon_slot(inventory_item->BaseSlot())) // PS: was != INV_SLOT_3
 		{
 			if (!object().CObjectHandler::goal_reached())
 				return;

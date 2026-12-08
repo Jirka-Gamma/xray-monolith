@@ -106,9 +106,16 @@ public:
 	int ps_add_virtual_cover(LPCSTR id, Fvector const& position, float yaw, LPCSTR description,
 	                         float enter_min_enemy_distance, float exit_min_enemy_distance) const;
 	Cover* ps_find_smart_cover(shared_str const& cover_id) const;
+	// PS: a PRIVATE virtual smart cover: findable by name only (set_dest_smart_cover), never by the cover search, so only the
+	// script that owns the name uses it and may move it while its NPC is not using it.
+	// Returns 0 = created, 1 = moved, 2 = unknown description, 3 = no vertex, 4 = loophole off the graph,
+	// 5 = the name belongs to a normal cover.
+	int ps_private_cover(LPCSTR id, Fvector const& position, float yaw, LPCSTR description) const;
 	IC u32 ps_virtual_count() const { return (m_ps_virtual); }
 private:
 	mutable u32 m_ps_virtual = 0;
+	mutable xr_vector<Cover*> m_ps_private;
+	void ps_clear_private();
 };
 
 extern int g_ps_cover_source;

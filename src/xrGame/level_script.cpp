@@ -29,6 +29,7 @@
 #include "map_manager.h"
 #include "map_spot.h"
 #include "ps_recorder.h"
+#include "ps_hooks.h"
 #include "cover_manager.h"
 #include "cover_point.h"
 #include "agent_manager.h"
@@ -335,6 +336,16 @@ static bool ps_cover_add_lua(const Fvector& position, float max_snap)
 static int ps_vcover_add_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR description)
 {
 	return ai().cover_manager().ps_add_virtual_cover(id, position, yaw, description, 5.f, 3.f);
+}
+
+static int ps_pcover_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR description)
+{
+	return ai().cover_manager().ps_private_cover(id, position, yaw, description);
+}
+
+static u32 ps_last_shot_lua(u16 id)
+{
+	return ps_hooks::last_shot(id);
 }
 
 static u32 ps_vcover_count_lua()
@@ -3183,6 +3194,8 @@ void CLevel::script_register(lua_State* L)
 			def("ps_cover_clear", &ps_cover_clear_lua),
 			def("ps_vcover_add", &ps_vcover_add_lua),
 			def("ps_vcover_count", &ps_vcover_count_lua),
+			def("ps_pcover", &ps_pcover_lua),
+			def("ps_last_shot", &ps_last_shot_lua),
 			def("ps_cover_count", &ps_cover_count_lua),
 			def("ps_cover_is_external", &ps_cover_is_external_lua),
 			def("ps_agent_info", &ps_agent_info_lua),

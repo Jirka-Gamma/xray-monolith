@@ -87,4 +87,13 @@ namespace ps_hooks
 			ps_rec::write(npc->ID(), "HOOK", "hook=SmartCoverWait\tms=%u", u32(ms));
 		return (u32(ms));
 	}
+
+	int g_sc_pistols = 0;
+	static xr_map<u16, u32> s_last_shot;
+	void note_shot(u16 id) { s_last_shot[id] = Device.dwTimeGlobal; }
+	u32 last_shot(u16 id)
+	{
+		xr_map<u16, u32>::const_iterator i = s_last_shot.find(id);
+		return (i == s_last_shot.end()) ? 0 : (*i).second;
+	}
 }

@@ -178,6 +178,32 @@ void cover::vertex(smart_cover::loophole const& loophole, smart_cover::loophole_
 		}
 }
 
+bool cover::ps_relocate(Fmatrix const& xform, u32 const level_vertex_id)
+{
+	Fmatrix const old_xform = m_xform;
+	Fvector const old_position = m_position;
+	u32 const old_vertex = m_level_vertex_id;
+	Vertices const old_vertices = m_vertices;
+
+	m_xform = xform;
+	m_position = xform.c;
+	m_level_vertex_id = level_vertex_id;
+	Vertices::iterator i = m_vertices.begin();
+	for (Loopholes::const_iterator J = loopholes().begin(), K = loopholes().end(); J != K; ++J, ++i)
+	{
+		(*i).second.m_action_vertices.clear();
+		vertex(**J, (*i).second);
+	}
+	if (ps_vertices_valid())
+		return (true);
+
+	m_xform = old_xform;
+	m_position = old_position;
+	m_level_vertex_id = old_vertex;
+	m_vertices = old_vertices;
+	return (false);
+}
+
 class id_predicate
 {
 	shared_str m_id;
