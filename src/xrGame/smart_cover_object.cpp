@@ -77,6 +77,16 @@ BOOL object::net_Spawn(CSE_Abstract* server_entity)
 	return (TRUE);
 }
 
+void object::net_Destroy()
+{
+	if (m_cover)
+	{
+		ai().cover_manager().remove_smart_cover(m_cover);
+		m_cover = 0;
+	}
+	inherited::net_Destroy();
+}
+
 void object::Center(Fvector& result) const
 {
 	XFORM().transform_tiny(result, CFORM()->getSphere().P);
