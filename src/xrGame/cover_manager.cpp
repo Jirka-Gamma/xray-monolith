@@ -150,9 +150,6 @@ void CCoverManager::clear()
 	m_ps_created.clear();
 	xr_delete(m_smart_covers_storage);
 	m_smart_covers.clear();
-	for (SmartCovers::iterator I = m_ps_removed_smart_covers.begin(), E = m_ps_removed_smart_covers.end(); I != E; ++I)
-		xr_delete(*I);
-	m_ps_removed_smart_covers.clear();
 }
 
 namespace smart_cover
@@ -341,21 +338,3 @@ bool CCoverManager::ps_allowed(const CCoverPoint* point) const
 	return (g_ps_cover_source == 1) ? external : !external;
 }
 
-
-// PS fix A28 (08.12): a smart_cover object that goes offline / is released left its cover in the manager with a dangling
-// object reference (no net_Destroy) -> crashes in stalker_movement_params::actualize_loophole. Take it out of the search
-// structures; the memory is kept until clear() because stalkers may still hold CCoverPoint pointers to it.
-void CCoverManager::remove_smart_cover(Cover const* cover) const
-{
-	if (!cover)
-		return;
-	Cover* c = const_cast<Cover*>(cover);
-	SmartCovers::iterator I = std::find(m_smart_covers.begin(), m_smart_covers.end(), c);
-	if (I == m_smart_covers.end())
-		return;
-	m_smart_covers.erase(I);
-	m_smart_covers_actual = false;
-	if (m_covers)
-		m_covers->remove(c);
-	m_ps_removed_smart_covers.push_back(c);
-}
