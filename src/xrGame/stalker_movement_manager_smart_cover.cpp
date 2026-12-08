@@ -324,8 +324,9 @@ void stalker_movement_manager_smart_cover::enter_smart_cover(u32 const& time_del
 void stalker_movement_manager_smart_cover::on_smart_cover_enter()
 {
 	if (PS_REC_ON(&object()))
-		ps_rec::write(object().ID(), "SCOVER", "event=enter\tcover=%s\tloophole=%s", m_current.cover_id().c_str(),
-			m_current.cover_loophole_id() ? m_current.cover_loophole_id() : "-");
+		// 08.12: only the cover id - cover_loophole_id() on m_current calls actualize_loophole() with m_manager == 0 (m_current is never
+		// constructed with a manager) -> crash at actualize_loophole+0x9c (3 crashes 07-08.12 were this line, not a dangling cover)
+		ps_rec::write(object().ID(), "SCOVER", "event=enter\tcover=%s", m_current.cover_id().c_str());
 	VERIFY(object().character_physics_support());
 	object().character_physics_support()->set_use_hit_anims(false);
 }
