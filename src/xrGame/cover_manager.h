@@ -48,6 +48,7 @@ private:
 	Storage* m_smart_covers_storage;
 	mutable SmartCovers m_smart_covers;
 	mutable bool m_smart_covers_actual;
+	mutable SmartCovers m_ps_removed_smart_covers; // PS fix A28: covers of destroyed smart_cover objects, kept alive until clear()
 
 
 protected:
@@ -81,6 +82,7 @@ public:
 	IC bool operator()(const CCoverPoint*) const;
 	IC float weight(const CCoverPoint*) const;
 	IC void finalize(const CCoverPoint*) const;
+	void remove_smart_cover(Cover const* cover) const; // PS fix A28
 	Cover const* add_smart_cover(LPCSTR table_name, smart_cover::object const& object, bool const& is_combat_cover,
 	                             bool const& can_fire, ::luabind::object const& loopholes) const;
 	Cover* smart_cover(shared_str const& cover_id) const;

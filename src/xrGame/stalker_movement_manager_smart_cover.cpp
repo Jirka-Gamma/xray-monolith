@@ -13,6 +13,7 @@
 #include "smart_cover_planner_target_selector.h"
 #include "smart_cover_loophole.h"
 #include "smart_cover.h"
+#include "smart_cover_object.h"
 #include "ai/stalker/ai_stalker.h"
 #include "sight_manager.h"
 #include "stalker_animation_manager.h"
@@ -611,4 +612,13 @@ void stalker_movement_manager_smart_cover::remove_links(CObject* object)
 
 	if (m_current.cover_fire_object() == object)
 		m_current.cover_fire_object(0);
+
+	// PS fix A28: the smart cover object itself is being destroyed -> forget it (its cover leaves the manager)
+	if (smart_cast<smart_cover::object const*>(object))
+	{
+		if (m_target.cover_id().size() && m_target.cover_id() == object->cName())
+			m_target.cover_id("");
+		if (m_current.cover_id().size() && m_current.cover_id() == object->cName())
+			m_current.cover_id("");
+	}
 }
