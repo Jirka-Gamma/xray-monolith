@@ -99,6 +99,16 @@ public:
 		return std::binary_search(m_ps_points.begin(), m_ps_points.end(), const_cast<CCoverPoint*>(point));
 	}
 	bool ps_allowed(const CCoverPoint* point) const;
+
+	// PS: virtual smart covers (no world object, no alife id). Owned by m_covers like object covers and deleted
+	// with them in clear() at level unload. Never removed while the level is loaded (NPC keep pointers to them).
+	// Returns 0 = added, 1 = id exists, 2 = unknown description, 3 = no vertex, 4 = loophole off the graph.
+	int ps_add_virtual_cover(LPCSTR id, Fvector const& position, float yaw, LPCSTR description,
+	                         float enter_min_enemy_distance, float exit_min_enemy_distance) const;
+	Cover* ps_find_smart_cover(shared_str const& cover_id) const;
+	IC u32 ps_virtual_count() const { return (m_ps_virtual); }
+private:
+	mutable u32 m_ps_virtual = 0;
 };
 
 extern int g_ps_cover_source;

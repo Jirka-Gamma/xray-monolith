@@ -299,9 +299,17 @@ void CCoverEvaluatorBest::evaluate_smart_cover(smart_cover::cover const* smart_c
 		return;
 
 	value *= g_smart_cover_factor;
+	// PS hook H2 for smart covers too: one scale with the plain points (lower = better); engine value is 0..1 here
+	if (m_stalker && ps_hooks::on(ps_hooks::eEvaluateCover))
+	{
+		float ps_value;
+		if (ps_hooks::evaluate_cover(m_stalker, static_cast<CCoverPoint const*>(smart_cover)->position(),
+		                             m_enemy_position, value, true, ps_value))
+			value = ps_value;
+	}
 	if (ps_rec::g_cover_collector) // smart cover: neighbour = -1 marks it, cover = loophole value
 		ps_rec::g_cover_collector->add(static_cast<CCoverPoint const*>(smart_cover)->position(), value / weight, value, -1.f, 0.f, weight);
-	if (value >= m_best_value)
+	if (value / weight >= m_best_value) // PS: was value >= m_best_value (weight ignored, unlike plain points)
 		return;
 
 	m_best_value = value / weight;

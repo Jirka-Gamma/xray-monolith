@@ -331,6 +331,17 @@ static bool ps_cover_add_lua(const Fvector& position, float max_snap)
 	return ai().cover_manager().ps_add_cover(position, max_snap);
 }
 
+// PS: virtual smart covers (no world object). Returns 0 ok, 1 exists, 2 no description, 3 no vertex, 4 loophole off graph
+static int ps_vcover_add_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR description)
+{
+	return ai().cover_manager().ps_add_virtual_cover(id, position, yaw, description, 5.f, 3.f);
+}
+
+static u32 ps_vcover_count_lua()
+{
+	return ai().cover_manager().ps_virtual_count();
+}
+
 static void ps_cover_clear_lua()
 {
 	ai().cover_manager().ps_clear_covers();
@@ -3170,6 +3181,8 @@ void CLevel::script_register(lua_State* L)
 			def("ps_rec_on", &ps_rec_on_lua),
 			def("ps_cover_add", &ps_cover_add_lua),
 			def("ps_cover_clear", &ps_cover_clear_lua),
+			def("ps_vcover_add", &ps_vcover_add_lua),
+			def("ps_vcover_count", &ps_vcover_count_lua),
 			def("ps_cover_count", &ps_cover_count_lua),
 			def("ps_cover_is_external", &ps_cover_is_external_lua),
 			def("ps_agent_info", &ps_agent_info_lua),

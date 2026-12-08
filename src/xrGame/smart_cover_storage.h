@@ -28,6 +28,7 @@ namespace smart_cover
 		~storage();
 		DescriptionPtr description(shared_str const& table_id);
 		void collect_garbage();
+		static bool ps_has_description(LPCSTR table_id); // PS: the Lua table smart_covers.descriptions.<id>.loopholes exists
 	};
 } //namespace smart_cover
 

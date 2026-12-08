@@ -200,7 +200,7 @@ void stalker_movement_manager_smart_cover::reach_enter_location(u32 const& time_
 		target_loophole.enterable() ? target_loophole : nearest_enterable_loophole();
 
 	Fvector position;
-	m_target.cover()->object().XFORM().transform_tiny(position, current_transition().animation().position());
+	m_target.cover()->xform().transform_tiny(position, current_transition().animation().position());
 
 	u32 level_vertex_id = ai().level_graph().vertex(u32(-1), position);
 	if (!accessible(level_vertex_id) || !accessible(position))

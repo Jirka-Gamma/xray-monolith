@@ -41,11 +41,40 @@ cover::cover(
 	::luabind::object const& loopholes_availability
 ) :
 	inherited(object.Position(), object.ai_location().level_vertex_id()),
-	m_object(object),
+	m_object(&object),
+	m_xform(object.XFORM()),
+	m_enter_min_enemy_distance(object.enter_min_enemy_distance()),
+	m_exit_min_enemy_distance(object.exit_min_enemy_distance()),
 	m_description(description),
-	m_id(m_object.cName()),
+	m_id(object.cName()),
 	m_is_combat_cover(is_combat_cover),
 	m_can_fire(can_fire)
+{
+	init(&loopholes_availability);
+}
+
+cover::cover(
+	shared_str const& id,
+	Fmatrix const& xform,
+	u32 const level_vertex_id,
+	DescriptionPtr description,
+	float const enter_min_enemy_distance,
+	float const exit_min_enemy_distance
+) :
+	inherited(xform.c, level_vertex_id),
+	m_object(nullptr),
+	m_xform(xform),
+	m_enter_min_enemy_distance(enter_min_enemy_distance),
+	m_exit_min_enemy_distance(exit_min_enemy_distance),
+	m_description(description),
+	m_id(id),
+	m_is_combat_cover(true),
+	m_can_fire(true)
+{
+	init(nullptr);
+}
+
+void cover::init(::luabind::object const* loopholes_availability)
 {
 	m_is_smart_cover = 1;
 
@@ -54,8 +83,14 @@ cover::cover(
 	Loopholes::const_iterator E = m_description->loopholes().end();
 	for (; I != E; ++I)
 	{
-		::luabind::object::iterator i = loopholes_availability.begin();
-		::luabind::object::iterator e = loopholes_availability.end();
+		if (!loopholes_availability)
+		{
+			m_loopholes.push_back(*I);
+			continue;
+		}
+
+		::luabind::object::iterator i = loopholes_availability->begin();
+		::luabind::object::iterator e = loopholes_availability->end();
 		for (; i != e; ++i)
 		{
 			LPCSTR const loophole_id = ::luabind::object_cast<LPCSTR>(i.key());
@@ -70,24 +105,12 @@ cover::cover(
 		}
 	}
 
-	CLevelGraph const& graph = ai().level_graph();
 	m_vertices.resize(loopholes().size());
 	Vertices::iterator i = m_vertices.begin();
 	Loopholes::const_iterator J = loopholes().begin();
 	Loopholes::const_iterator K = loopholes().end();
 	for (; J != K; ++J, ++i)
 	{
-		Fvector position = this->fov_position(**J);
-		position.y += 2.0f;
-		u32 level_vertex_id = graph.vertex_id(position);
-		VERIFY2(
-			graph.valid_vertex_id(level_vertex_id),
-			make_string(
-				"invalid vertex id: smart cover[%s], loophole [%s]",
-				m_object.cName().c_str(),
-				(*J)->id().c_str()
-			)
-		);
 		vertex(**J, (*i).second);
 		const_cast<loophole*&>((*i).first) = *J;
 	}
@@ -95,6 +118,24 @@ cover::cover(
 #ifdef DEBUG
 	check_loopholes_connectivity();
 #endif // DEBUG
+}
+
+// PS: a virtual cover is accepted only if every loophole and every movement action lands on the level graph
+bool cover::ps_vertices_valid() const
+{
+	CLevelGraph const& graph = ai().level_graph();
+	if (m_loopholes.empty())
+		return (false);
+	for (Vertices::const_iterator I = m_vertices.begin(), E = m_vertices.end(); I != E; ++I)
+	{
+		if (!graph.valid_vertex_id((*I).second.m_level_vertex_id))
+			return (false);
+		for (loophole_data::ActionVertices::const_iterator i = (*I).second.m_action_vertices.begin(),
+		     e = (*I).second.m_action_vertices.end(); i != e; ++i)
+			if (!graph.valid_vertex_id((*i).second))
+				return (false);
+	}
+	return (true);
 }
 
 cover::~cover()
@@ -112,7 +153,7 @@ void cover::vertex(smart_cover::loophole const& loophole, smart_cover::loophole_
 		graph.valid_vertex_id(loophole_data.m_level_vertex_id),
 		make_string(
 			"invalid vertex id: smart cover[%s], loophole [%s]",
-			m_object.cName().c_str(),
+			m_id.c_str(),
 			loophole.id().c_str()
 		)
 	);
@@ -214,8 +255,8 @@ void cover::evaluate_loophole(Fvector const& position, smart_cover::loophole* & 
 		return;
 
 	float const min_enemy_distance = is_smart_cover_entered
-		                                 ? object().enter_min_enemy_distance()
-		                                 : object().exit_min_enemy_distance();
+		                                 ? m_enter_min_enemy_distance
+		                                 : m_exit_min_enemy_distance;
 	if (distance_to_target <= min_enemy_distance)
 		return;
 

@@ -187,7 +187,7 @@ stalker_movement_manager_smart_cover::transition_action const& stalker_movement_
 	float min_distance_sqr = flt_max;
 
 	EBodyState result_body_state = eBodyStateDummy;
-	Fmatrix const& transform = cover.object().XFORM();
+	Fmatrix const& transform = cover.xform();
 	ActionsList::const_iterator i = actions.begin();
 	ActionsList::const_iterator e = actions.end();
 	for (; i != e; ++i)
@@ -369,7 +369,7 @@ void stalker_movement_manager_smart_cover::build_exit_path_to_cover()
 	smart_cover::loophole const& target_loophole = *m_target.cover_loophole();
 
 	Fvector target_position;
-	target_cover.object().XFORM().transform_tiny(target_position, target_loophole.fov_position());
+	target_cover.xform().transform_tiny(target_position, target_loophole.fov_position());
 
 	typedef smart_cover::cover::Loopholes Loopholes;
 	Loopholes const& loopholes = current_cover.description()->loopholes();

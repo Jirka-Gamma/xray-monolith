@@ -1356,7 +1356,7 @@ LPCSTR CScriptGameObject::GetCurrentSmartCoverName()
 	smart_cover::cover const* cover = stalker->get_current_smart_cover();
 	if (!cover)
 		return ("");
-	return (*cover->object().cName());
+	return (*cover->id());
 }
 
 LPCSTR CScriptGameObject::GetCurrentLoopholeId()

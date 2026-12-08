@@ -67,7 +67,7 @@ void CAI_Stalker::on_best_cover_changed(const CCoverPoint* new_cover, const CCov
 				"[%6d][%s], now it is smart cover %s",
 				Device.dwTimeGlobal,
 				cName().c_str(),
-				static_cast<smart_cover::cover const *>(new_cover)->object().cName().c_str()
+				static_cast<smart_cover::cover const *>(new_cover)->id().c_str()
 			);
 	}
 #endif
@@ -84,7 +84,7 @@ void CAI_Stalker::on_best_cover_changed(const CCoverPoint* new_cover, const CCov
 			const bool is_smart = new_cover && new_cover->m_is_smart_cover;
 			LPCSTR cover_name = "";
 			if (is_smart)
-				cover_name = *static_cast<smart_cover::cover const*>(new_cover)->object().cName();
+				cover_name = *static_cast<smart_cover::cover const*>(new_cover)->id();
 			funct(lua_game_object(), new_cover ? &new_cover->position() : nullptr, is_smart, cover_name);
 		}
 	}

@@ -50,19 +50,30 @@ class cover :
 		DescriptionPtr m_description;
 		Vertices m_vertices;
 		Loopholes m_loopholes;
-		object const& m_object;
+		object const* m_object; // null for a PS virtual cover (no world object)
+		Fmatrix m_xform; // copy of the object transform (smart covers never move)
+		float m_enter_min_enemy_distance;
+		float m_exit_min_enemy_distance;
 		shared_str m_id;
 		bool m_is_combat_cover;
 		bool m_can_fire;
 
 	private:
 		void vertex(loophole const& loophole, loophole_data& loophole_data);
+		void init(::luabind::object const* loopholes_availability);
 	public:
 		cover(object const& object, DescriptionPtr description, bool is_combat_cover, bool can_fire,
 		      ::luabind::object const& loopholes);
+		// PS: virtual cover without a world object; all loopholes of the description are available
+		cover(shared_str const& id, Fmatrix const& xform, u32 level_vertex_id, DescriptionPtr description,
+		      float enter_min_enemy_distance, float exit_min_enemy_distance);
+		bool ps_vertices_valid() const;
+		IC Fmatrix const& xform() const { return (m_xform); }
+		IC float const& enter_min_enemy_distance() const { return (m_enter_min_enemy_distance); }
+		IC float const& exit_min_enemy_distance() const { return (m_exit_min_enemy_distance); }
+		IC bool ps_is_virtual() const { return (m_object == nullptr); }
 		~cover();
 		IC Loopholes const& loopholes() const;
-		IC object const& object() const;
 		IC Fvector fov_position(loophole const& loophole) const;
 		IC Fvector fov_direction(loophole const& loophole) const;
 		IC Fvector danger_fov_direction(loophole const& loophole) const;

@@ -149,6 +149,7 @@ void CCoverManager::clear()
 	m_covers->clear();
 	m_ps_points.clear(); // external points were deleted together with the quadtree contents above
 	m_ps_created.clear();
+	m_ps_virtual = 0; // virtual smart covers were deleted together with the quadtree contents above
 	xr_delete(m_smart_covers_storage);
 	m_smart_covers.clear();
 }
@@ -244,13 +245,13 @@ public:
 	{
 		VERIFY(lhs);
 		VERIFY(rhs);
-		return (lhs->object().cName()._get() < rhs->object().cName()._get());
+		return (lhs->id()._get() < rhs->id()._get());
 	}
 
 	IC bool operator ()(Cover* cover, shared_str const& id)
 	{
 		VERIFY(cover);
-		return (cover->object().cName()._get() < id._get());
+		return (cover->id()._get() < id._get());
 	}
 };
 
@@ -339,3 +340,52 @@ bool CCoverManager::ps_allowed(const CCoverPoint* point) const
 	return (g_ps_cover_source == 1) ? external : !external;
 }
 
+
+// PS: virtual smart covers ---------------------------------------------------------------------------------------------
+CCoverManager::Cover* CCoverManager::ps_find_smart_cover(shared_str const& cover_id) const
+{
+	if (!m_smart_covers_actual)
+		actualize_smart_covers();
+
+	SmartCovers::iterator found = std::lower_bound(m_smart_covers.begin(), m_smart_covers.end(), cover_id,
+	                                               id_predicate_less());
+	if (found == m_smart_covers.end() || (*found)->id()._get() != cover_id._get())
+		return (nullptr);
+	return (*found);
+}
+
+int CCoverManager::ps_add_virtual_cover(LPCSTR id, Fvector const& position, float yaw, LPCSTR description,
+                                        float enter_min_enemy_distance, float exit_min_enemy_distance) const
+{
+	if (!m_covers || !m_smart_covers_storage)
+		return (3);
+
+	shared_str const cover_id = id;
+	if (ps_find_smart_cover(cover_id))
+		return (1);
+
+	if (!m_smart_covers_storage->ps_has_description(description))
+		return (2);
+
+	u32 const vertex_id = ai().level_graph().vertex_id(position);
+	if (!ai().level_graph().valid_vertex_id(vertex_id))
+		return (3);
+
+	Fmatrix xform;
+	xform.setXYZ(0.f, yaw, 0.f); // same as CGameObject::net_Spawn: XFORM().setXYZ(o_Angle)
+	xform.c = ai().level_graph().vertex_position(vertex_id);
+
+	Cover* cover = xr_new<Cover>(cover_id, xform, vertex_id, m_smart_covers_storage->description(description),
+	                             enter_min_enemy_distance, exit_min_enemy_distance);
+	if (!cover->ps_vertices_valid())
+	{
+		xr_delete(cover);
+		return (4);
+	}
+
+	m_covers->insert(cover);
+	m_smart_covers.push_back(cover);
+	m_smart_covers_actual = false;
+	++m_ps_virtual;
+	return (0);
+}

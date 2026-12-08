@@ -9,6 +9,8 @@
 #include "smart_cover_storage.h"
 #include "smart_cover_description.h"
 #include "object_broker.h"
+#include "ai_space.h"
+#include "script_engine.h"
 
 static u32 const time_to_delete = 300000;
 
@@ -90,4 +92,16 @@ void storage::collect_garbage()
 		),
 		m_descriptions.end()
 	);
+}
+
+bool storage::ps_has_description(LPCSTR table_id)
+{
+	if (!table_id || !*table_id)
+		return (false);
+	string256 temp;
+	xr_strcpy(temp, "smart_covers.descriptions.");
+	xr_strcat(temp, table_id);
+	xr_strcat(temp, ".loopholes");
+	::luabind::object loopholes;
+	return (ai().script_engine().function_object(temp, loopholes, LUA_TTABLE));
 }
