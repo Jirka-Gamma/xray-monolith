@@ -74,4 +74,17 @@ namespace ps_hooks
 			              VPUSH(point));
 		return (result);
 	}
+
+	u32 smart_cover_wait(CAI_Stalker* npc, u32 engine_ms)
+	{
+		::luabind::functor<float> funct;
+		if (!ai().script_engine().functor("_G.CAI_Stalker__SmartCoverWait", funct))
+			return (engine_ms);
+		const float ms = funct(npc->lua_game_object(), float(engine_ms));
+		if (!(ms >= 0.f) || ms > 600000.f)
+			return (engine_ms);
+		if (PS_REC_ON(npc))
+			ps_rec::write(npc->ID(), "HOOK", "hook=SmartCoverWait\tms=%u", u32(ms));
+		return (u32(ms));
+	}
 }

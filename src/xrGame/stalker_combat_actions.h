@@ -335,4 +335,6 @@ public:
 
 private:
 	bool m_check_can_kill_enemy;
+	u32 m_ps_wait;      // PS H9: wait for an unseen enemy before leaving, drawn by Lua
+	u32 m_ps_seen_time; // last "seen" time the wait was drawn for
 };

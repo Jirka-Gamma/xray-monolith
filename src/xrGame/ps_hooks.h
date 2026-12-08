@@ -19,6 +19,7 @@ namespace ps_hooks
 		eCoverInvalidate = 1 << 1,
 		eCoverBlockedByMember = 1 << 2,
 		eLookOut = 1 << 3,
+		eSmartCoverWait = 1 << 4,
 	};
 
 	extern int g_mask;
@@ -38,4 +39,8 @@ namespace ps_hooks
 	// H5: _G.CAI_Stalker__LookOut(npc) -> "engine" | "stay" | vector
 	//     returns 0 engine, 1 stay, 2 point (written to `point`)
 	int look_out(CAI_Stalker* npc, Fvector& point);
+	// H9: _G.CAI_Stalker__SmartCoverWait(npc, engine_ms) -> ms. How long an NPC in a loophole keeps waiting for an
+	//     enemy it does not see before it may leave (engine: ai_wait_in_smart_cover_time, 30 s fixed). Asked on entering
+	//     the smart cover action and every time the enemy is seen again, so Lua can draw a new random value each time.
+	u32 smart_cover_wait(CAI_Stalker* npc, u32 engine_ms);
 }

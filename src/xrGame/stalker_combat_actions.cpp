@@ -1661,6 +1661,9 @@ void CStalkerCombatActionSmartCover::initialize()
 	object().movement().check_can_kill_enemy(true);
 
 	object().movement().combat_behaviour(true);
+
+	m_ps_wait = g_ai_wait_in_smart_cover_time;
+	m_ps_seen_time = u32(-1);
 }
 
 void CStalkerCombatActionSmartCover::finalize()
@@ -1700,7 +1703,15 @@ void CStalkerCombatActionSmartCover::execute()
 		return;
 
 	u32 const level_time = object().memory().visual().visible_object_time_last_seen(enemy);
-	if (level_time + g_ai_wait_in_smart_cover_time >= Device.dwTimeGlobal)
+	if (level_time != m_ps_seen_time)
+	{
+		// PS H9: a new random wait for every new sighting (no fixed 30 s)
+		m_ps_seen_time = level_time;
+		m_ps_wait = ps_hooks::on(ps_hooks::eSmartCoverWait)
+			? ps_hooks::smart_cover_wait(&object(), g_ai_wait_in_smart_cover_time)
+			: g_ai_wait_in_smart_cover_time;
+	}
+	if (level_time + m_ps_wait >= Device.dwTimeGlobal)
 		return;
 
 	if (
