@@ -515,6 +515,7 @@ void CStalkerActionTakeCover::initialize()
 	inherited::initialize();
 
 	m_last_notified_cover = nullptr;
+	m_ps_smart_wait_start = 0;
 	m_body_state = object().movement().body_state();
 	//	m_movement_type								= Random.randI(2) ? eMovementTypeRun : eMovementTypeWalk;
 	m_movement_type = g_ai_move_to_cover_run ? eMovementTypeRun : eMovementTypeWalk;
@@ -645,10 +646,30 @@ void CStalkerActionTakeCover::execute()
 
 	if (object().movement().path_completed())
 	{
-		// && (object().memory().enemy().selected()->Position().distance_to_sqr(object().Position()) >= 10.f))
-		object().best_cover_can_try_advance();
-		m_storage->set_property(eWorldPropertyInCover, true);
+		// PS fix: for a smart cover the path completes when the NPC STARTS the enter animation. Setting "in cover" here
+		// made the planner switch to look_out at once; look_out drops the cover target and the NPC left the loophole
+		// right after the enter animation (~1 s). Wait until the movement manager has really entered the cover:
+		// then the "in smart cover" property takes over (combat action smart_cover). Fallback after 5 s if the enter
+		// never happens (blocked enter path), so the NPC is not stuck.
+		bool ready = true;
+		if (point && point->m_is_smart_cover && object().movement().current_params().cover() != point)
+		{
+			if (!m_ps_smart_wait_start)
+				m_ps_smart_wait_start = Device.dwTimeGlobal;
+			ready = (Device.dwTimeGlobal > m_ps_smart_wait_start + 5000);
+		}
+		else
+			m_ps_smart_wait_start = 0;
+
+		if (ready)
+		{
+			// && (object().memory().enemy().selected()->Position().distance_to_sqr(object().Position()) >= 10.f))
+			object().best_cover_can_try_advance();
+			m_storage->set_property(eWorldPropertyInCover, true);
+		}
 	}
+	else
+		m_ps_smart_wait_start = 0;
 
 	if (object().memory().visual().visible_now(enemy))
 	{
