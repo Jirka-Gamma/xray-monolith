@@ -40,33 +40,27 @@ XRCORE_API void log_vminfo()
 	);
 }
 
+// PS (08.12): mem_usage() walked the CRT heap with _heapwalk while other threads kept allocating -> random FATAL "bad node in heap"
+// at load. MT keeps mem_lock, but that guards only xrMemory, not CRT allocations of other threads. Lock the CRT heap for the walk;
+// a failed walk is a log warning, not a crash ("assert" kept for the MT signature, unused).
 size_t xrMemory::mem_usage(bool assert)
 {
     xrCriticalSectionGuard g(mem_lock);
 	PROF_EVENT("mem_usage", PROF_CAT(Debug));
-	_HEAPINFO hinfo = {};
-	int status;
+	HANDLE heap = (HANDLE)_get_heap_handle();
 	size_t bytesUsed = 0;
-	while ((status = _heapwalk(&hinfo)) == _HEAPOK)
+	if (!heap || !HeapLock(heap))
+		return 0;
+	PROCESS_HEAP_ENTRY entry;
+	entry.lpData = nullptr;
+	while (HeapWalk(heap, &entry))
 	{
-		if (hinfo._useflag == _USEDENTRY)
-			bytesUsed += hinfo._size;
+		if (entry.wFlags & PROCESS_HEAP_ENTRY_BUSY)
+			bytesUsed += entry.cbData;
 	}
-	switch (status)
-	{
-	case _HEAPEMPTY:
-		break;
-	case _HEAPEND:
-		break;
-	case _HEAPBADPTR:
-		if (assert) FATAL("bad pointer to heap");
-		break;
-	case _HEAPBADBEGIN:
-        if (assert) FATAL("bad start of heap");
-		break;
-	case _HEAPBADNODE:
-        if (assert) FATAL("bad node in heap");
-		break;
-	}
+	const DWORD err = GetLastError();
+	HeapUnlock(heap);
+	if (err != ERROR_NO_MORE_ITEMS)
+		Msg("! [PS] mem_usage: heap walk stopped early (error %u), the value is partial", err);
 	return bytesUsed;
 }
