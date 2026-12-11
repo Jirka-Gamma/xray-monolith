@@ -224,6 +224,12 @@ void CMovementManager::move_along_path(CPHMovementControl* movement_control, Fve
 		// PS: during the dodge manoeuvre the clip table moves the NPC, not the path
 		if (ps_dodge::g_enable && ps_dodge::move(object().ID(), dest_position))
 		{
+			// same as the engine's own "no obstacles near" branch; without a physics character (wounded etc.) stand still
+			if (!movement_control->CharacterExist())
+			{
+				dest_position = object().Position();
+				return;
+			}
 			movement_control->SetPosition(dest_position);
 			movement_control->DisableCharacter();
 			movement_control->b_exect_position = true;
