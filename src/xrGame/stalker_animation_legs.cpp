@@ -17,6 +17,7 @@
 #include "missile.h"
 #include "inventory.h"
 #include "stalker_animation_manager_impl.h"
+#include "ps_dodge.h"
 
 const float right_forward_angle = PI_DIV_4;
 const float left_forward_angle = PI_DIV_4;
@@ -290,6 +291,9 @@ MotionID CStalkerAnimationManager::legs_no_move_animation()
 MotionID CStalkerAnimationManager::assign_legs_animation()
 {
 	MotionID result;
+	// PS: a shot-driven dodge plays its own legs clip (torso keeps the aim animation)
+	if (ps_dodge::g_enable && ps_dodge::legs_override(object(), m_skeleton_animated, legs(), result))
+		return (result);
 	if (standing())
 	{
 		result = legs_no_move_animation();

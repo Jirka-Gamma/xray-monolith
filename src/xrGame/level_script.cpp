@@ -30,6 +30,7 @@
 #include "map_spot.h"
 #include "ps_recorder.h"
 #include "ps_hooks.h"
+#include "ps_dodge.h"
 #include "cover_manager.h"
 #include "cover_point.h"
 #include "agent_manager.h"
@@ -341,6 +342,16 @@ static int ps_vcover_add_lua(LPCSTR id, const Fvector& position, float yaw, LPCS
 static int ps_pcover_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR description)
 {
 	return ai().cover_manager().ps_private_cover(id, position, yaw, description);
+}
+
+static LPCSTR ps_dodge_lua(u16 id, int side)
+{
+	return ps_dodge::request(id, side);
+}
+
+static LPCSTR ps_dodge_stats_lua()
+{
+	return ps_dodge::stats();
 }
 
 static u32 ps_last_shot_lua(u16 id)
@@ -3196,6 +3207,8 @@ void CLevel::script_register(lua_State* L)
 			def("ps_vcover_count", &ps_vcover_count_lua),
 			def("ps_pcover", &ps_pcover_lua),
 			def("ps_last_shot", &ps_last_shot_lua),
+			def("ps_dodge", &ps_dodge_lua),
+			def("ps_dodge_stats", &ps_dodge_stats_lua),
 			def("ps_cover_count", &ps_cover_count_lua),
 			def("ps_cover_is_external", &ps_cover_is_external_lua),
 			def("ps_agent_info", &ps_agent_info_lua),

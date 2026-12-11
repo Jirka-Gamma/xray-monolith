@@ -14,6 +14,7 @@
 #include "profiler.h"
 #include "stalker_movement_manager_smart_cover.h"
 #include "Inventory.h"
+#include "ps_dodge.h"
 
 void CStalkerAnimationManager::play_delayed_callbacks()
 {
@@ -202,6 +203,8 @@ void CStalkerAnimationManager::play_legs()
 	}
 
 	legs().play(m_skeleton_animated, legs_play_callback, false, false, !fis_zero(m_target_speed));
+	if (ps_dodge::g_enable)
+		ps_dodge::after_legs_play(object(), m_skeleton_animated, legs());
 
 	if (result && legs().blend())
 	{

@@ -2,7 +2,7 @@ name: PS build DX11-AVX
 
 on:
   push:
-    branches: [ "ps-aim-fix" ]
+    branches: [ "ps-aim-fix", "ps-dodge" ]
   workflow_dispatch:
 
 permissions:
