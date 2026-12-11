@@ -113,6 +113,33 @@ namespace ps_dodge
 		return -1;
 	}
 
+	// motion names are not available in release builds: look the legs motion up among the usual stalker legs names
+	static LPCSTR legs_name(IKinematicsAnimated* ka, const MotionID& m)
+	{
+		static string64 buf;
+		static const char* st[] = {"norm", "cr"};
+		static const char* mv[] = {"walk", "run"};
+		static const char* dr[] = {"fwd", "back", "ls", "rs"};
+		for (int a = 0; a < 2; ++a)
+		{
+			for (int i = 0; i < 2; ++i)
+			{
+				xr_sprintf(buf, "%s_idle_%d", st[a], i);
+				if (ka->ID_Cycle_Safe(buf) == m)
+					return buf;
+				for (int b = 0; b < 2; ++b)
+					for (int c = 0; c < 4; ++c)
+					{
+						xr_sprintf(buf, "%s_%s_%s_%d", st[a], mv[b], dr[c], i);
+						if (ka->ID_Cycle_Safe(buf) == m)
+							return buf;
+					}
+			}
+		}
+		xr_sprintf(buf, "s%u_i%u", (u32)m.slot, (u32)m.idx);
+		return buf;
+	}
+
 	static bool find_clip(IKinematicsAnimated* ka, LPCSTR name, MotionID& m, const Tab*& t)
 	{
 		m = ka->ID_Cycle_Safe(name);
@@ -232,7 +259,7 @@ namespace ps_dodge
 		if (base < 0)
 		{
 			if (am.legs().animation().valid())
-				++s_not_gait[shared_str(ka->LL_MotionDefName_dbg(am.legs().animation()).first)];
+				++s_not_gait[shared_str(legs_name(ka, am.legs().animation()))];
 			return "not_gait";
 		}
 		CBlend* B = am.legs().blend();
