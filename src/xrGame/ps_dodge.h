@@ -17,6 +17,7 @@
 #include "../Include/xrRender/animation_motion.h"
 
 class CAI_Stalker;
+class CObject;
 class CStalkerAnimationPair;
 class IKinematicsAnimated;
 
@@ -35,4 +36,6 @@ namespace ps_dodge
 	float time_scale(u16 id);
 	void lateral(u16 id, Fvector& dest_position);
 	void forget(u16 id);
+	// an NPC fired (CWeaponMagazined): Lua _G.ps_dodge_npc_fired(npc) picks his enemy and asks for a dodge
+	void npc_fired(CObject* shooter);
 }

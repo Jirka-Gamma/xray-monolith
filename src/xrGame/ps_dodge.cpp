@@ -12,6 +12,9 @@
 #include "restricted_object.h"
 #include "ai_space.h"
 #include "level_graph.h"
+#include "ai_object_location.h"
+#include "script_engine.h"
+#include "script_game_object.h"
 #include "Level.h"
 #include "../Include/xrRender/KinematicsAnimated.h"
 #include "../Include/xrRender/animation_blend.h"
@@ -263,6 +266,17 @@ namespace ps_dodge
 	}
 
 	void forget(u16 id) { s_st.erase(id); }
+
+	void npc_fired(CObject* shooter)
+	{
+		CAI_Stalker* npc = smart_cast<CAI_Stalker*>(shooter);
+		if (!npc || !npc->g_Alive())
+			return;
+		::luabind::functor<void> funct;
+		if (!ai().script_engine().functor("_G.ps_dodge_npc_fired", funct))
+			return;
+		funct(npc->lua_game_object());
+	}
 
 	bool legs_override(CAI_Stalker& npc, IKinematicsAnimated* ka, CStalkerAnimationPair& legs, MotionID& out)
 	{

@@ -2,6 +2,7 @@
 
 #include "WeaponMagazined.h"
 #include "ps_hooks.h"
+#include "ps_dodge.h"
 #include "actor.h"
 #include "Scope.h"
 #include "Silencer.h"
@@ -930,6 +931,8 @@ void CWeaponMagazined::OnShot()
 	// PS: shot time per shooter for the detection model (a shot reveals the shooter; a suppressor does not)
 	if (H_Parent() && !IsSilencerAttached())
 		ps_hooks::note_shot(H_Parent()->ID());
+	if (ps_dodge::g_enable && H_Parent())
+		ps_dodge::npc_fired(H_Parent());
 
 	// Эффект сдвига (отдача)
 	AddHUDShootingEffect();
