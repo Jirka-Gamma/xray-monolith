@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "pch_script.h"
+#include "../../ps_dodge.h"
 #include "ai_stalker.h"
 #include "ai_stalker_impl.h"
 #include "../../script_entity_action.h"
@@ -1493,6 +1494,8 @@ void CAI_Stalker::on_enemy_wounded_or_killed(const CAI_Stalker* wounded_or_kille
 
 bool CAI_Stalker::can_kill_member()
 {
+	if (ps_dodge::g_enable && ps_dodge::active(ID()))
+		return (true); // PS: no fire during the dodge manoeuvre
 	if (!animation().script_animations().empty())
 		return (false);
 

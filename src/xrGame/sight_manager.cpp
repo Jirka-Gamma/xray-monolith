@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "ps_dodge.h"
 #include "sight_manager.h"
 #include "ai/stalker/ai_stalker.h"
 #include "stalker_movement_manager_smart_cover.h"
@@ -700,6 +701,16 @@ void CSightManager::process_action(float const time_delta)
 
 void CSightManager::compute_aiming(float const time_delta, float const angular_speed)
 {
+	// PS: no aiming during the dodge manoeuvre - spine, shoulder and head follow the clip
+	if (ps_dodge::g_enable && ps_dodge::active(object().ID()))
+	{
+		m_target.m_spine.m_rotation = Fidentity;
+		m_target.m_shoulder.m_rotation = Fidentity;
+		m_target.m_head.m_rotation = Fidentity;
+		if (!fis_zero(time_delta))
+			slerp_rotations(time_delta, angular_speed);
+		return;
+	}
 	switch (m_aiming_type)
 	{
 	case aiming_none:

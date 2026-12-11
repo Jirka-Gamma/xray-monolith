@@ -344,9 +344,9 @@ static int ps_pcover_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR d
 	return ai().cover_manager().ps_private_cover(id, position, yaw, description);
 }
 
-static LPCSTR ps_dodge_lua(u16 id, int side)
+static LPCSTR ps_dodge_lua(u16 id, int side, int pref)
 {
-	return ps_dodge::request(id, side);
+	return ps_dodge::request(id, side, pref);
 }
 
 static LPCSTR ps_dodge_stats_lua()

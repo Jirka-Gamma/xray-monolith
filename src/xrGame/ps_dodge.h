@@ -1,16 +1,15 @@
 ////////////////////////////////////////////////////////////////////////////
 //	Module 		: ps_dodge.h
-//	Description : PS shot-driven dodge for stalkers.
-//	              A dodge replaces ONLY the legs part animation for ~0.4-0.7 s (torso, arms, weapon keep the game aim
-//	              animation, so every weapon slot stays correct). The clip is in place; the engine moves the NPC sideways
-//	              along the clip's own per-frame table (the motion that keeps the planted foot in place) inside the normal
-//	              path movement, and slows the forward speed while ducking. The clip starts on the current gait frame and
-//	              ends upright on the gait; the locomotion resumes at that frame, so there is no pop and nothing to snap back.
-//	              Clips: ps_dg_<run|walk>_<e|c>_<p|n>_<ff>  (e = entry from the gait, c = chain = starts ducked,
-//	              p/n = sideways along +/- XFORM.i, ff = start frame of the gait cycle). Tables: system ltx section of the
-//	              same name: frames, lat (m per frame, +i), duck (0..1 per frame).
-//	              Console: ps_dodge 0/1 (default 0 = upstream behaviour). Lua: level.ps_dodge(id, side) -> string,
-//	              level.ps_dodge_stats() -> string.
+//	Description : PS dodge manoeuvre of stalkers (STALKER 2 like), v2.
+//	              One full-body manoeuvre played as the GLOBAL animation: entry (from the gait, any frame) -> low lunge pose ->
+//	              reverse (another lunge to the other side, while being shot at, up to 3) -> exit to the crouch pose or back
+//	              to the gait (same gait frame as the clip ends on). The NPC does not aim (spine/head aim rotations go to
+//	              identity) and does not fire during the manoeuvre. The clips are in place; the engine moves the NPC along the
+//	              clip table (dx, dy per frame in the NPC frame) instead of the path, checked against the AI graph.
+//	              Clips: ps_lg_<run|walk>_e_<p|n>_<ff>_<slot>, ps_lg_r_<p|n>_<slot>, ps_lg_c_<p|n>_<slot>,
+//	              ps_lg_g_<run|walk>_<p|n>_<slot>; tables: system ltx sections of the same name (frames, dx, dy[, resume]).
+//	              Console: ps_dodge 0/1/2 (0 = upstream behaviour, 2 = + log). Lua: level.ps_dodge(id, side, pref) -> string,
+//	              level.ps_dodge_stats() -> string; _G.ps_dodge_npc_fired(npc) is called on every NPC shot.
 ////////////////////////////////////////////////////////////////////////////
 #pragma once
 
@@ -24,18 +23,17 @@ class IKinematicsAnimated;
 namespace ps_dodge
 {
 	extern int g_enable;
-	extern float g_speed_loss; // ps_dodge_speed_loss: forward speed factor at full duck = 1 - this (0.6)
 
-	LPCSTR request(u16 id, int side);
+	LPCSTR request(u16 id, int side, int pref);
 	LPCSTR stats();
+	bool active(u16 id);
 
-	// animation hooks (CStalkerAnimationManager)
-	bool legs_override(CAI_Stalker& npc, IKinematicsAnimated* ka, CStalkerAnimationPair& legs, MotionID& out);
-	void after_legs_play(CAI_Stalker& npc, IKinematicsAnimated* ka, CStalkerAnimationPair& legs);
-	// movement hooks (CMovementManager::move_along_path)
-	float time_scale(u16 id);
-	void lateral(u16 id, Fvector& dest_position);
-	void forget(u16 id);
-	// an NPC fired (CWeaponMagazined): Lua _G.ps_dodge_npc_fired(npc) picks his enemy and asks for a dodge
+	// CStalkerAnimationManager
+	bool global_override(CAI_Stalker& npc, IKinematicsAnimated* ka, CStalkerAnimationPair& global, MotionID& out);
+	void after_global_play(CAI_Stalker& npc, CStalkerAnimationPair& global);
+	void after_normal(CAI_Stalker& npc, IKinematicsAnimated* ka, CStalkerAnimationPair& torso, CStalkerAnimationPair& legs);
+	// CMovementManager::move_along_path: true = the manoeuvre moved the NPC (dest_position), skip the path step
+	bool move(u16 id, Fvector& dest_position);
+	// CWeaponMagazined: an NPC fired
 	void npc_fired(CObject* shooter);
 }

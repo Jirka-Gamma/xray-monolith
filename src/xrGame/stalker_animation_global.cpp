@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "ps_dodge.h"
 #include "stalker_animation_manager.h"
 #include "ai/stalker/ai_stalker.h"
 #include "inventory.h"
@@ -76,6 +77,15 @@ MotionID CStalkerAnimationManager::global_critical_hit()
 
 MotionID CStalkerAnimationManager::assign_global_animation(bool& animation_movement_controller)
 {
+	// PS: the dodge manoeuvre is one full-body clip
+	{
+		MotionID ps_m;
+		if (ps_dodge::g_enable && ps_dodge::global_override(object(), m_skeleton_animated, global(), ps_m))
+		{
+			animation_movement_controller = false;
+			return (ps_m);
+		}
+	}
 	if (m_global_selector)
 		return (m_global_selector(animation_movement_controller));
 

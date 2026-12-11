@@ -146,6 +146,8 @@ IC void CStalkerAnimationManager::play_global_impl(const MotionID& animation, bo
 
 	if (m_global_modifier)
 		m_global_modifier(global().blend());
+	if (ps_dodge::g_enable)
+		ps_dodge::after_global_play(object(), global());
 
 	head().animation(assign_head_animation());
 	head().play(m_skeleton_animated, head_play_callback, false, false);
@@ -159,6 +161,8 @@ IC	void CStalkerAnimationManager::play_global_impl			(const MotionID &animation,
 
     global().animation		(animation);
     global().play			(m_skeleton_animated,global_play_callback,false,false,false);
+	if (ps_dodge::g_enable)
+		ps_dodge::after_global_play(object(), global());
 }
 #endif // USE_HEAD_BONE_PART_FAKE
 
@@ -203,8 +207,6 @@ void CStalkerAnimationManager::play_legs()
 	}
 
 	legs().play(m_skeleton_animated, legs_play_callback, false, false, !fis_zero(m_target_speed));
-	if (ps_dodge::g_enable)
-		ps_dodge::after_legs_play(object(), m_skeleton_animated, legs());
 
 	if (result && legs().blend())
 	{
@@ -244,6 +246,8 @@ void CStalkerAnimationManager::update_impl()
 	play_legs();
 
 	torso().synchronize(m_skeleton_animated, m_legs);
+	if (ps_dodge::g_enable)
+		ps_dodge::after_normal(object(), m_skeleton_animated, torso(), legs());
 }
 
 void CStalkerAnimationManager::update()

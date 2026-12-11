@@ -221,6 +221,15 @@ void CMovementManager::move_along_path(CPHMovementControl* movement_control, Fve
 		Fvector motion;
 		dest_position = object().Position();
 
+		// PS: during the dodge manoeuvre the clip table moves the NPC, not the path
+		if (ps_dodge::g_enable && ps_dodge::move(object().ID(), dest_position))
+		{
+			movement_control->SetPosition(dest_position);
+			movement_control->DisableCharacter();
+			movement_control->b_exect_position = true;
+			return;
+		}
+
 		float precision = 0.5f;
 
 		// Если нет движения по пути
@@ -249,8 +258,6 @@ void CMovementManager::move_along_path(CPHMovementControl* movement_control, Fve
 			return;
 
 		if (time_delta < EPS) return;
-		if (ps_dodge::g_enable)
-			time_delta *= ps_dodge::time_scale(object().ID()); // PS: slower while ducking
 
 		float desirable_speed = old_desirable_speed(); // желаемая скорость объекта
 		float desirable_dist = desirable_speed * time_delta;
@@ -312,8 +319,6 @@ void CMovementManager::move_along_path(CPHMovementControl* movement_control, Fve
 		//	VERIFY				(dist <= dist_to_target);
 		motion.mul(dir_to_target, dist / dist_to_target);
 		dest_position.add(motion);
-		if (ps_dodge::g_enable)
-			ps_dodge::lateral(object().ID(), dest_position); // PS: dodge sideways (clip table)
 
 		Fvector velocity = dir_to_target;
 		velocity.normalize_safe();
