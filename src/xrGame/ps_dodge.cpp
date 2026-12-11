@@ -93,18 +93,23 @@ namespace ps_dodge
 	static xr_map<u16, State> s_st;
 	static u32 s_started = 0, s_rev = 0, s_crouch = 0, s_gait = 0, s_more = 0, s_ended = 0, s_blocked = 0, s_rejected = 0, s_timeout = 0;
 
-	static const char* s_base_name[2] = {"norm_run_fwd_0", "norm_walk_fwd_0"};
-	static const char* s_base_tag[2] = {"run", "walk"};
-	static const int s_base_n[2] = {21, 30};
+	// bases: 0 run, 1 walk, 2 stand (combat stance legs; the entry is not phase dependent there)
+	static const char* s_base_name[3] = {"norm_run_fwd_0", "norm_walk_fwd_0", "norm_idle_0"};
+	static const char* s_base_tag[3] = {"run", "walk", "stand"};
+	static const int s_base_n[3] = {21, 30, 1};
+	static xr_map<shared_str, u32> s_not_gait; // legs motions we could not start from (diagnostics)
 
 	static int gait_of(IKinematicsAnimated* ka, const MotionID& m)
 	{
-		for (int b = 0; b < 2; ++b)
+		for (int b = 0; b < 3; ++b)
 		{
 			MotionID id = ka->ID_Cycle_Safe(s_base_name[b]);
 			if (id.valid() && id == m)
 				return b;
 		}
+		MotionID id = ka->ID_Cycle_Safe("norm_idle_1");
+		if (id.valid() && id == m)
+			return 2;
 		return -1;
 	}
 
@@ -225,7 +230,11 @@ namespace ps_dodge
 			return "smart_cover";
 		const int base = gait_of(ka, am.legs().animation());
 		if (base < 0)
+		{
+			if (am.legs().animation().valid())
+				++s_not_gait[shared_str(ka->LL_MotionDefName_dbg(am.legs().animation()).first)];
 			return "not_gait";
+		}
 		CBlend* B = am.legs().blend();
 		if (!B || B->timeTotal <= EPS_L)
 			return "no_blend";
@@ -233,7 +242,7 @@ namespace ps_dodge
 		if (slot < 0)
 			return "no_weapon";
 		const float ph = fmod(B->timeCurrent, B->timeTotal) / B->timeTotal;
-		const int f0 = iFloor(ph * s_base_n[base]) % s_base_n[base];
+		const int f0 = base == 2 ? 0 : iFloor(ph * s_base_n[base]) % s_base_n[base];
 		int sd = side > 0 ? 1 : side < 0 ? -1 : (Random.randI(2) ? 1 : -1);
 		if (!free_side(*npc, sd, 0.8f))
 		{
@@ -265,9 +274,16 @@ namespace ps_dodge
 
 	LPCSTR stats()
 	{
-		static string256 buf;
-		xr_sprintf(buf, "active=%u started=%u more=%u rev=%u crouch=%u gait=%u ended=%u blocked=%u rejected=%u timeout=%u",
+		static string1024 buf;
+		xr_sprintf(buf, "active=%u started=%u more=%u rev=%u crouch=%u gait=%u ended=%u blocked=%u rejected=%u timeout=%u | not_gait:",
 		           (u32)s_st.size(), s_started, s_more, s_rev, s_crouch, s_gait, s_ended, s_blocked, s_rejected, s_timeout);
+		for (xr_map<shared_str, u32>::const_iterator i = s_not_gait.begin(); i != s_not_gait.end(); ++i)
+		{
+			string128 one;
+			xr_sprintf(one, " %s=%u", *(*i).first, (*i).second);
+			if (xr_strlen(buf) + xr_strlen(one) < sizeof(buf) - 1)
+				xr_strcat(buf, one);
+		}
 		return buf;
 	}
 
@@ -288,6 +304,7 @@ namespace ps_dodge
 				return;
 			}
 		}
+		// auto: from a run keep running, from a walk or a stand go down to the crouch
 		const bool gait = st.pref == 2 || (st.pref == 0 && st.base == 0);
 		if (gait)
 		{
