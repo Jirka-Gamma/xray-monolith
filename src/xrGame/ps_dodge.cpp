@@ -327,9 +327,17 @@ namespace ps_dodge
 		}
 		if (st.ending)
 			return false;
+		bool done = false;
 		if (st.started && global.animation() == st.motion && global.blend())
-			st.k = global.blend()->timeCurrent * FPS;
-		if (st.k >= (float)(st.t->frames - 1))
+		{
+			// the blend runs with stop_at_end: time freezes at timeTotal - END_EPS = (frames - 1) / 30 - EPS
+			const float k = global.blend()->timeCurrent * FPS;
+			if (k + 0.5f < st.k)
+				done = true; // wrapped (should not happen with stop_at_end): never show frame 0 again
+			else
+				st.k = k;
+		}
+		if (done || st.k >= (float)(st.t->frames - 1) - 0.05f)
 		{
 			if (st.kind == kEntry || st.kind == kRev)
 				next_after_low(st, npc, ka);
@@ -351,6 +359,7 @@ namespace ps_dodge
 		if (!st.started && !st.ending && global.animation() == st.motion && global.blend())
 		{
 			global.blend()->timeCurrent = 0.f;
+			global.blend()->stop_at_end = TRUE;
 			st.started = true;
 		}
 	}
