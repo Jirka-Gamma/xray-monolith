@@ -14,6 +14,7 @@
 #include "level_graph.h"
 #include "entity_alive.h"
 #include "memory_space_impl.h"
+#include "ps_group.h"
 
 void CAgentMemoryManager::update()
 {
@@ -31,7 +32,14 @@ IC void CAgentMemoryManager::reset_memory_masks(T& objects)
 	typename T::iterator E = objects.end();
 	for (; I != E; ++I)
 		if (object().member().combat_mask() & (*I).m_squad_mask.get())
-			(*I).m_squad_mask.assign((*I).m_squad_mask.get() | object().member().combat_mask());
+		{
+			// PS: with ps_group_share 1 only members the call-out could reach by now learn it (ps_group.cpp)
+			const squad_mask_type known = (*I).m_squad_mask.get();
+			const squad_mask_type add = (*I).m_object
+				? ps_group::allowed(object(), (*I).m_object->ID(), known, object().member().combat_mask())
+				: object().member().combat_mask();
+			(*I).m_squad_mask.assign(known | add);
+		}
 }
 
 void CAgentMemoryManager::reset_memory_masks()

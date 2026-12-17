@@ -2,6 +2,7 @@
 #include "ps_recorder.h"
 #include "ps_hooks.h"
 #include "ps_dodge.h"
+#include "ps_group.h"
 #include "cover_manager.h"
 #include "../xrEngine/xr_ioconsole.h"
 #include "../xrEngine/xr_ioc_cmd.h"
@@ -2767,6 +2768,10 @@ void CCC_RegisterCommands()
 	CMD4(CCC_Integer, "ps_cover_source", &g_ps_cover_source, 0, 2);	// H1: 0 engine, 1 external only, 2 both
 	CMD4(CCC_Integer, "ps_hooks", &ps_hooks::g_mask, 0, 255);
 	CMD4(CCC_Integer, "ps_dodge", &ps_dodge::g_enable, 0, 2);	// shot-driven dodge: 0 off (upstream), 1 on, 2 on + log
+	CMD4(CCC_Integer, "ps_group_share", &ps_group::g_mode, 0, 1);	// 0 vanilla instant group knowledge, 1 delayed call-out
+	CMD4(CCC_Float, "ps_group_base_ms", &ps_group::g_base_ms, 0.f, 10000.f);
+	CMD4(CCC_Float, "ps_group_per_m_ms", &ps_group::g_per_m_ms, 0.f, 1000.f);
+	CMD4(CCC_Float, "ps_group_range", &ps_group::g_range, 0.f, 1000.f);
 	CMD4(CCC_Integer, "ps_sc_pistols", &ps_hooks::g_sc_pistols, 0, 1);	// smart covers with pistols too	// H2-H5, H9 bit mask, 0 = upstream behaviour
 	CMD4(CCC_Float, "ps_cover_block_radius", &ps_hooks::g_block_radius, 0.f, 30.f);	// H4 (engine 5)
 	CMD4(CCC_Float, "ps_detour_ratio", &ps_hooks::g_detour_ratio, 0.f, 1.f);	// H7 (engine 0.5)

@@ -1353,6 +1353,7 @@
     <ClInclude Include="ps_recorder.h" />
     <ClInclude Include="ps_hooks.h" />
     <ClInclude Include="ps_dodge.h" />
+    <ClInclude Include="ps_group.h" />
     <ClInclude Include="ps_recorder_planner.h" />
     <ClInclude Include="LevelDebugScript.h" />
     <ClInclude Include="Level_Bullet_Manager.h" />
@@ -2783,6 +2784,7 @@
     </ClCompile>
     <ClCompile Include="console_commands_mp.cpp" />
     <ClCompile Include="ps_recorder.cpp" />
+    <ClCompile Include="ps_group.cpp" />
     <ClCompile Include="ps_dodge.cpp">
       <PrecompiledHeaderFile>pch_script.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile>$(IntDir)$(ProjectName)_script.pch</PrecompiledHeaderOutputFile>

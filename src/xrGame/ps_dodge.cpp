@@ -364,13 +364,18 @@ namespace ps_dodge
 			s_st.erase(it);
 			return false;
 		}
-		if (Device.dwTimeGlobal - st.t0 > 3000)
+		if (!st.ending && Device.dwTimeGlobal - st.t0 > 3000)
 		{
-			++s_timeout;
+			++s_timeout; // counted once (before 14.12 it was counted every frame while ending)
 			st.ending = true;
 		}
 		if (st.ending)
+		{
+			// the normal animation path never came back for it (e.g. it went into a loophole): drop the state
+			if (Device.dwTimeGlobal - st.t0 > 6000)
+				s_st.erase(it);
 			return false;
+		}
 		bool done = false;
 		if (st.started && global.animation() == st.motion && global.blend())
 		{

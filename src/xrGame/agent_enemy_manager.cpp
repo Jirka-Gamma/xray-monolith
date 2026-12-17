@@ -438,7 +438,25 @@ void CAgentEnemyManager::assign_enemy_masks()
 			CAgentMemberManager::MEMBER_STORAGE::const_iterator i = object().member().combat_members().begin();
 			CAgentMemberManager::MEMBER_STORAGE::const_iterator e = object().member().combat_members().end();
 			for (; i != e; ++i)
+			{
+				// PS: no "seen somewhen" for a member who has not learned of this enemy yet (ps_group_share 1)
+				if (ps_group::g_mode && !((*I).m_mask.get() & object().member().mask(&(*i)->object())))
+				{
+					squad_mask_type known = 0;
+					auto V = std::find(object().memory().visibles().begin(), object().memory().visibles().end(), (*I).m_object->ID());
+					if (V != object().memory().visibles().end())
+						known |= (*V).m_squad_mask.get();
+					auto S = std::find(object().memory().sounds().begin(), object().memory().sounds().end(), (*I).m_object->ID());
+					if (S != object().memory().sounds().end())
+						known |= (*S).m_squad_mask.get();
+					auto H = std::find(object().memory().hits().begin(), object().memory().hits().end(), (*I).m_object->ID());
+					if (H != object().memory().hits().end())
+						known |= (*H).m_squad_mask.get();
+					if (!(known & object().member().mask(&(*i)->object())))
+						continue;
+				}
 				(*i)->object().memory().make_object_visible_somewhen((*I).m_object, (*i)->object().memory());
+			}
 		}
 	}
 
