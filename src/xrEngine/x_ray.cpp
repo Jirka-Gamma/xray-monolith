@@ -1032,6 +1032,10 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 	string256 mutexName = {};
 	xr_sprintf(mutexName, sizeof(mutexName), STALKER_PRESENCE_MUTEX"_%08x", pathHash);
 
+	// PS: "-ps_multi" lets a second instance run beside the first one (test farm with its own fsgame/appdata,
+	// see G:\desktop2\ps_multi); without the flag the single-instance check is as before
+	if (!strstr(lpCmdLine, "-ps_multi"))
+	{
 	HANDLE hCheckPresenceMutex = CreateMutex(NULL, TRUE, mutexName);
 	if (!hCheckPresenceMutex)
 		return 2;
@@ -1040,6 +1044,7 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 	{
 		CloseHandle(hCheckPresenceMutex);
 		return 1;
+	}
 	}
 #endif
 #else // DEDICATED_SERVER
