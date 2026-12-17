@@ -1034,9 +1034,10 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 
 	// PS: "-ps_multi" lets a second instance run beside the first one (test farm with its own fsgame/appdata,
 	// see G:\desktop2\ps_multi); without the flag the single-instance check is as before
+	HANDLE hCheckPresenceMutex = NULL;
 	if (!strstr(lpCmdLine, "-ps_multi"))
 	{
-	HANDLE hCheckPresenceMutex = CreateMutex(NULL, TRUE, mutexName);
+	hCheckPresenceMutex = CreateMutex(NULL, TRUE, mutexName);
 	if (!hCheckPresenceMutex)
 		return 2;
 
@@ -1239,7 +1240,7 @@ int APIENTRY WinMain_impl(HINSTANCE hInstance,
 #ifndef DEDICATED_SERVER
 #ifdef NO_MULTI_INSTANCES
 		// Delete application presence mutex
-		CloseHandle(hCheckPresenceMutex);
+		if (hCheckPresenceMutex) CloseHandle(hCheckPresenceMutex);
 #endif
 	}
 	// here damn_keys_filter class instanse will be destroyed
