@@ -114,6 +114,7 @@ public:
 	std::pair<LPCSTR,LPCSTR>	LL_MotionDefName_dbg	(MotionID	ID);
 	void						LL_DumpBlends_dbg		( );
 #endif
+	LPCSTR LL_MotionName(MotionID ID);
 	u32 LL_PartBlendsCount(u32 bone_part_id);
 	CBlend* LL_PartBlend(u32 bone_part_id, u32 n);
 	void LL_IterateBlends(IterateBlendsCallback& callback);

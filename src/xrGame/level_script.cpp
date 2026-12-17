@@ -77,6 +77,9 @@
 #include "cover_manager.h"
 #include "cover_point.h"
 #include "ActorCondition.h"
+#include "../Include/xrRender/KinematicsAnimated.h"
+#include "../Include/xrRender/animation_blend.h"
+#include "../xrEngine/SkeletonMotionDefs.h"
 
 using namespace luabind;
 
@@ -343,6 +346,33 @@ static int ps_vcover_add_lua(LPCSTR id, const Fvector& position, float yaw, LPCS
 static int ps_pcover_lua(LPCSTR id, const Fvector& position, float yaw, LPCSTR description)
 {
 	return ai().cover_manager().ps_private_cover(id, position, yaw, description);
+}
+
+// PS 17.12: what the NPC body is playing right now, per bone part: "p<part>:<motion>@<weight>,...;" (blends with weight >= 0.05)
+static LPCSTR ps_anim_lua(u16 id)
+{
+	static string4096 buf;
+	buf[0] = 0;
+	CObject* O = Level().Objects.net_Find(id);
+	if (!O || !O->Visual()) return buf;
+	IKinematicsAnimated* KA = smart_cast<IKinematicsAnimated*>(O->Visual());
+	if (!KA) return buf;
+	u32 len = 0;
+	for (u32 part = 0; part < MAX_PARTS; ++part)
+	{
+		u32 n = KA->LL_PartBlendsCount(part);
+		bool head = false;
+		for (u32 k = 0; k < n; ++k)
+		{
+			CBlend* B = KA->LL_PartBlend(part, k);
+			if (!B || B->blendAmount < 0.05f) continue;
+			LPCSTR nm = KA->LL_MotionName(B->motionID);
+			int w = xr_sprintf(buf + len, sizeof(buf) - len, "%sp%u:%s@%.2f", head ? "," : (len ? ";" : ""), part, nm && nm[0] ? nm : "?", B->blendAmount);
+			if (w <= 0 || len + w >= sizeof(buf) - 64) return buf;
+			len += w; head = true;
+		}
+	}
+	return buf;
 }
 
 static LPCSTR ps_dodge_lua(u16 id, int side, int pref)
@@ -3213,6 +3243,7 @@ void CLevel::script_register(lua_State* L)
 			def("ps_vcover_count", &ps_vcover_count_lua),
 			def("ps_pcover", &ps_pcover_lua),
 			def("ps_last_shot", &ps_last_shot_lua),
+			def("ps_anim", &ps_anim_lua),
 			def("ps_dodge", &ps_dodge_lua),
 			def("ps_dodge_stats", &ps_dodge_stats_lua),
 			def("ps_group_stats", &ps_group_stats_lua),
